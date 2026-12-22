@@ -1,0 +1,317 @@
+const finale=(()=>{
+  const byId=id=>document.getElementById(id);
+  const scene=byId('view');
+  const layer=byId('spots');
+  const tableY=145;
+  const seats=[
+    ['smith','Мастер искр','Пусть глаза горят ярче моего горна!',25],
+    ['bard','Бард','Саша, этот припев для тебя!',86],
+    ['mage','Звездочётка','Загадывай желание! Я придержу звезду.',135],
+    ['cat',wizardName,'С днём рождения, Саша! Мур-р-р!',166],
+    ['hero','Саша','За нашу партию!',225],
+    ['sailor','Штурман','Все кружки на абордаж! За Сашу!',266],
+    ['druid','Друид','Пусть каждый бросок будет с преимуществом!',315],
+    ['knight','Рыцарь','Пусть партия всегда собирается в полном составе!',360]
+  ];
+  const order=[3,5,0,2,6,1,7,4];
+  let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
+  const synthesis=window.speechSynthesis;
+  synthesis?.getVoices();
+  function silence(){
+    if(utterance)synthesis.cancel();
+    utterance=null
+  }
+  function speak(text,i){
+    silence();
+    if(!music.audible()||!synthesis)return;
+    const voices=synthesis.getVoices().filter(v=>v.localService&&/^ru/i.test(v.lang));
+    if(!voices.length)return;
+    utterance=new SpeechSynthesisUtterance(text);
+    utterance.voice=voices[i%voices.length];
+    utterance.lang='ru-RU';
+    utterance.pitch=[.8,1.15,1.08,.87,1, .9,1.2,.82][i]||1;
+    utterance.rate=1.08;
+    utterance.volume=.83;
+    synthesis.speak(utterance)
+  }
+  function toast(index){
+    active=index;
+    const [id,name,line]=seats[index]||['all','Вся партия','С днём рождения, Саша!'];
+    byId('who').textContent=name;
+    byId('line').textContent=line;
+    document.querySelector('.speech').hidden=false;
+    position();
+    speak(line,index);
+    if(id==='all')music.reward();
+    else music.effect(id==='cat'?'purr':'sailor');
+  }
+  function position(){
+    const bubble=document.querySelector('.speech');
+    const x=(seats[active]?.[3]??200)*scene.clientWidth/400;
+    const half=bubble.offsetWidth/2;
+    const center=Math.max(half+4,Math.min(scene.clientWidth-half-4,x));
+    bubble.style.left=center+'px';
+    bubble.style.bottom=(208-tableY+53)/2.08+'%';
+    bubble.style.setProperty('--tail',x-center+half-8+'px')
+  }
+  function restart(){
+    endWish();
+    silence();
+    elapsed=0;cursor=0;active=-1;next=.65;playing=true;
+    document.querySelector('.speech').hidden=true;
+    music.reward()
+  }
+  function start(){
+    document.body.dataset.room='hall';
+    music.enter('hall');
+    scene.classList.add('feast');
+    scene.append(fireLayer);
+    scene.style.backgroundImage='url(feast.png)';
+    byId('room').textContent='С днём рождения, Саша!';
+    byId('tip').textContent='Нажми на гостя, чтобы повторить тост';
+    byId('replay').hidden=false;
+    byId('replay').onclick=restart;
+    byId('transition').classList.add('arrive');
+    layer.replaceChildren();
+    seats.forEach(([,name,,x],i)=>{
+      const seat=document.createElement('button');
+      seat.className='spot seat';
+      seat.setAttribute('aria-label','Тост · '+name);
+      seat.style.cssText='left:'+x/4+'%;top:'+tableY/2.08+'%;width:9%;height:22%';
+      seat.onclick=()=>{
+        if(waiting)endWish();
+        toast(i);
+        next=elapsed+4.8
+      };
+      layer.append(seat)
+    });
+
+    layer.append(cake,blow);
+    restart()
+  }
+
+  // Coordinates use the 800 × 400 banquet backdrop, independent of sprite scale.
+  const candles=[
+    [52,270],[182,262],[195,247],[314,266],[327,256],
+    [378,242],[387,240],[397,238],[405,238],[413,240],[422,242],
+    [468,264],[475,256],[485,264],[642,264],[747,271]
+  ];
+  const fireLayer=document.createElement('canvas');
+  fireLayer.width=800;
+  fireLayer.height=400;
+  fireLayer.className='candlelight';
+  fireLayer.setAttribute('aria-hidden','true');
+  const lights=fireLayer.getContext('2d');
+
+  function halo(ctx,x,y,radius,opacity){
+    const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+    glow.addColorStop(0,'rgba(255,172,46,'+opacity+')');
+    glow.addColorStop(1,'rgba(255,86,0,0)');
+    ctx.fillStyle=glow;
+    ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
+  }
+
+  function flame(ctx,x,y,height,width,bend){
+    for(let i=0;i<height;i++){
+      const u=i/height;
+      const center=Math.round(x+bend*u*u);
+      const size=Math.round(width*(1-u)*(.64+.55*Math.sin(u*Math.PI)));
+      ctx.fillStyle=i<height*.5?'#ffba29':'#ff8616';
+      ctx.fillRect(center-size,y-i,2*size+1,1);
+      if(u<.77){
+        const core=Math.max(0,size-1);
+        ctx.fillStyle=u<.45?'#fffde1':'#ffef7a';
+        ctx.fillRect(center-core,y-i,2*core+1,1)
+      }
+    }
+  }
+
+  function drawHearth(g,t){
+    g.save();
+    g.scale(.5,.52);
+    const pulse=.5+.24*Math.sin(t*7)+.18*Math.sin(t*13);
+    halo(g,88,219,57,.22+pulse*.36);
+    for(let i=0;i<7;i++){
+      const height=14+18*Math.sin(i*Math.PI/6)+7*Math.sin(t*7+i*2)+4*Math.cos(t*12-i);
+      flame(g,69+i*6,229,Math.round(height),6,4*Math.sin(t*5+i))
+    }
+    for(let i=0;i<10;i++){
+      const rise=(t*25+i*17)%47;
+      g.fillStyle='rgba(255,222,102,'+(1-rise/47)+')';
+      g.fillRect(73+i*3+Math.sin(t*3+i)*3,223-rise,1,2)
+    }
+    g.restore()
+  }
+
+  function drawCandles(t){
+    lights.clearRect(0,0,800,400);
+    const breeze=Math.sin(t*3.1);
+    candles.forEach(([x,y],i)=>{
+      const flicker=.54*Math.sin(t*8+i*7)+.46*Math.cos(t*13+i*3);
+      const height=Math.round(9+3*flicker);
+      const bend=1.6*breeze+1.5*Math.sin(t*5+i*2);
+      halo(lights,x,y-3,17+4*flicker,.49+.16*flicker);
+      halo(lights,x,y+14,21,.14+.08*flicker);
+      flame(lights,x,y,height,2,bend)
+    })
+  }
+
+  let wishAge=null,songLength=0,waiting=false;
+  const cake=document.createElement('button');
+  cake.className='spot cake';
+  cake.setAttribute('aria-label','Загадать желание');
+  const blow=document.createElement('button');
+  blow.className='blow';
+  blow.textContent='Задуть свечи';
+  blow.hidden=true;
+  const tip='Нажми на торт, чтобы загадать желание';
+  function endWish(){
+    music.endBirthday();
+    wishAge=null;
+    waiting=false;
+    blow.hidden=true;
+    cake.hidden=false;
+    scene.classList.remove('wish');
+    byId('tip').textContent=tip;
+    layer.querySelectorAll('.seat').forEach(seat=>seat.disabled=false)
+  }
+  cake.onclick=()=>{
+    silence();
+    waiting=true;
+    document.querySelector('.speech').hidden=true;
+    byId('tip').textContent='Загадай желание, Саша!';
+    blow.hidden=false;
+    blow.focus({preventScroll:true})
+  };
+  blow.onclick=()=>{
+    waiting=false;
+    blow.hidden=true;
+    cake.hidden=true;
+    layer.querySelectorAll('.seat').forEach(seat=>seat.disabled=true);
+    wishAge=0;
+    songLength=music.birthday();
+    byId('tip').textContent='Пусть сбудется!';
+    scene.classList.add('wish')
+  };
+
+  function smoke(age,reduced){
+    // Cover the flames baked into the backdrop before drawing the cooling wicks.
+    const shade=lights.createLinearGradient(0,221,0,245);
+    shade.addColorStop(0,'#1b112400');
+    shade.addColorStop(.4,'#291825');
+    shade.addColorStop(1,'#392330');
+    lights.fillStyle=shade;
+    lights.fillRect(374,221,52,22);
+    for(const [x,y] of candles.slice(5,11)){
+      lights.fillStyle='#ffcb86';
+      lights.fillRect(x-1,y,3,253-y);
+      lights.fillStyle='#43212a';
+      lights.fillRect(x,y-3,1,3);
+      if(age<1.6){
+        lights.fillStyle='#ff742b';
+        lights.fillRect(x,y-3,1,1)
+      }
+    }
+    const dark=Math.min(1,age*1.5,(songLength-age)*1.5);
+    const pool=lights.createRadialGradient(420,232,26,420,232,360);
+    pool.addColorStop(0,'#100d2255');
+    pool.addColorStop(.42,'#0c091ed9');
+    pool.addColorStop(1,'#070518f5');
+    lights.globalAlpha=Math.max(0,dark);
+    lights.fillStyle=pool;
+    lights.fillRect(0,0,800,400);
+    lights.globalAlpha=1;
+    if(reduced)return;
+    for(let i=0;i<6;i++){
+      const [x,y]=candles[i+5];
+      for(let j=0;j<20;j++){
+        const rise=(age-j*.035)*28;
+        if(rise<0||rise>54)continue;
+        lights.fillStyle='rgba(227,217,255,'+(.55*(1-rise/54))+')';
+        lights.fillRect(x+Math.sin(rise*.2+i)*rise*.11-rise*.27,y-4-rise,2,2)
+      }
+    }
+    for(let i=0;i<38;i++){
+      const life=(age*.38+i*.37)%1;
+      const x=400+Math.sin(17*i)*(35+life*165);
+      const y=253-life*(125+i%7*13);
+      lights.globalAlpha=Math.sin(life*Math.PI)*dark;
+      lights.fillStyle='#ffe39c';
+      lights.fillRect(x-2,y,5,1);
+      lights.fillRect(x,y-2,1,5)
+    }
+    lights.globalAlpha=1
+  }
+
+  function draw(dt,reduced){
+    if(document.hidden)return;
+    if(wishAge!==null){
+      wishAge+=dt;
+      if(wishAge>=songLength){
+        endWish();
+        next=elapsed+1.5;
+        byId('tip').textContent='С днём рождения, Саша!'
+      }
+    }else if(byId('modal').open)return;
+    elapsed+=dt;
+    if(!waiting&&wishAge===null&&playing&&elapsed>=next){
+      if(cursor<order.length){
+        toast(order[cursor++]);
+        next=elapsed+4.5;
+      }else{
+        toast(-1);
+        playing=false
+      }
+    }
+    const t=reduced?0:elapsed;
+    const g=byId('art').getContext('2d');
+    g.clearRect(0,0,400,208);
+    if(wishAge!==null){
+      lights.clearRect(0,0,800,400);
+      smoke(wishAge,reduced)
+    }else if(!reduced){
+      drawHearth(g,t);
+      drawCandles(t)
+    }else{
+      lights.clearRect(0,0,800,400)
+    }
+    for(const [i,[id,,,x]] of seats.entries()){
+      const speaking=!waiting&&wishAge===null&&(i===active||!playing&&active===-1);
+      const lift=speaking&&!reduced?Math.round(2+2*Math.sin(t*7)):0;
+      const y=tableY+14-lift-(id==='cat'?5:0);
+      g.save();
+      g.beginPath();g.rect(x-23,tableY-56,46,57);g.clip();
+      if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
+      else actors(g,id,x,y,t,false,x>200?-1:1);
+      g.restore();
+      if(speaking&&id!=='cat'){
+        const hand=x+(x>200?12:-16);
+        g.fillStyle='#ffbc87';g.fillRect(hand,tableY-8-lift,5,8);
+        WorldArt.mug(hand+2,tableY-6-lift)
+      }
+    }
+    if(reduced||wishAge!==null)return;
+    const colors=['#ffc962','#f0818b','#71efe0','#fff3bd','#ce96ff'];
+    for(let i=0;i<75;i++){
+      const y=(t*(10+i%17)+i*53)%220;
+      const x=(i*173+Math.sin(t*2+i)*6+400)%400;
+      if(y>tableY-50&&y<tableY)continue;
+      g.fillStyle=colors[i%5];
+      g.fillRect(Math.floor(x),Math.floor(y),1+(i%2),1+Math.round(Math.abs(Math.cos(i+t*4))))
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
+  byId('audio').addEventListener('click',silence);
+  function leave(){
+    endWish();
+    silence();
+    playing=false;
+    fireLayer.remove();
+    scene.classList.remove('feast');
+    byId('hints').hidden=false;
+    byId('replay').hidden=true;
+    byId('replay').onclick=null;
+    layer.replaceChildren()
+  }
+  return {start,leave,draw,position,silence}
+})();

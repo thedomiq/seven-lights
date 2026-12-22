@@ -1,0 +1,146 @@
+// Original pixel sets and actors. Positions use feet as the sprite anchor.
+const WorldArt=(()=>{
+ const art=document.querySelector('#art'),g=art.getContext('2d');
+ let pen=g;
+ const r=(x,y,w,h,c)=>{pen.fillStyle=c;pen.fillRect(Math.floor(x),Math.floor(y),w,h)};
+ const p=(a,c)=>{pen.fillStyle=c;pen.beginPath();a.forEach(([x,y],i)=>i?pen.lineTo(x,y):pen.moveTo(x,y));pen.closePath();pen.fill()};
+ const decor=tavernArt(g,r,p);
+ function cat(x,y,t,pose){
+  const sprite=[
+   '                kk      ',
+   '               kck      ',
+   '              kclk      ',
+   '             kcldk      ',
+   '            kclldk      ',
+   '           kcllddk      ',
+   '          kcllglddk     ',
+   '         kclllllddk     ',
+   '         kggggggggk     ',
+   '     kkkkcllldddddkk    ',
+   '       kkttffttttddkkk  ',
+   '        ktfffffffotkk   ',
+   '       ktfffffffffftk   ',
+   '       ktfffffffffftk   ',
+   '       kotfffpfffftok   ',
+   '        kotfffffftok    ',
+   '  k   kktobbbbbbbotk    ',
+   '  dkkttoottfbgbftttok   ',
+   '  dfttooottffgffttotok  ',
+   '  bkkkootfffffffftootk  ',
+   '  d   kotffffffffftffk  ',
+   '  d  kottffffffffftkk   ',
+   '  b  koottfffffffttok   ',
+   '  d  ktottttttttttotk   ',
+   '  d   koooooootooook    ',
+   '  b   kfttkkkkkkttfk    '];
+  const colors={k:'#211929',c:'#586887',l:'#404a6c',d:'#30304b',g:'#fac461',b:'#633d34',o:'#bb7952',t:'#f2b577',f:'#ffdfa7',p:'#d57564'};
+  g.fillStyle='#160f20a8';g.beginPath();g.ellipse(x,y,19,3,0,0,7);g.fill();
+  const bob=Math.round(Math.sin(t*2));
+  const {sleep,gaze,open,writing,awake}=pose;
+  const nod=Math.round(4*sleep+Number(writing)+bob);
+  const turn=Math.round(gaze*2);
+  sprite.forEach((row,j)=>[...row].forEach((key,i)=>{
+   if(!colors[key])return;
+   const shift=j<16?turn:0;
+   const drop=j<16?nod:j<22?bob:0;
+   r(x+(i-13)*2+shift,y+(j-26)*2+drop,2,j===21?3:2,colors[key])
+  }));
+  const eyeY=y-26+nod;
+  for(const side of [-1,1]){
+   const cx=x+turn+1+side*5;
+   if(open<.25){
+    r(cx-2,eyeY,5,1,colors.b);
+    r(cx-1,eyeY+1,3,1,colors.b);
+   }else{
+    const height=Math.round(4*open);
+    const top=eyeY-Math.round(height/2);
+    r(cx-2,top,5,height,'#fffae0');
+    r(cx-2,top,5,1,colors.b);
+    const pupil=cx-1+gaze;
+    r(pupil,top+Number(writing),3,height,colors.k);
+    if(height>=3)r(pupil,top+1,1,1,'#fffada');
+   }
+  }
+  if(sleep>.9&&!awake){
+   const drift=(t*8)%14;
+   g.globalAlpha=Math.sin(Math.PI*drift/14);
+   const zx=x+19+Math.floor(drift*.4),zy=y-31-drift;
+   r(zx,zy,5,1,'#ffedb7');r(zx,zy+4,5,1,'#ffedb7');
+   for(let j=1;j<4;j++)r(zx+4-j,zy+j,1,1,'#ffedb7');
+   g.globalAlpha=1;
+  }
+  for(let i=0;i<14;i++)r(x-22-Math.floor(i/4),y-17-i+bob,2,1,'#936045');
+  const star=y-32+bob;
+  r(x-27,star,7,1,'#ffd472');r(x-24,star-3,1,7,'#fff3bd');
+  if(Math.sin(t*3)>.4)r(x-21,star-5,1,1,'#fff7dd')
+ }
+ function paper(x,y,t){
+  const top=Math.round(y-17+Math.sin(t*3)*2);
+  r(x-7,top,14,17,'#724634');r(x-6,top,12,15,'#ffdea1');
+  for(let i=0;i<3;i++)r(x-4,top+3+i*3,8-i,1,'#945535');
+  r(x+1,top+10,4,4,'#bc4138');
+  r(x-10,top-2,5,1,'#fffcb5');r(x-8,top-4,1,5,'#fffcb5')
+ }
+ function draw(room,objects,hero,t,s,mark,catAwake){
+  g.clearRect(0,0,400,208);
+  const celebrating=s.gifts.length===7;
+  atmosphere(g,room,t,s.lenses===3&&!celebrating);
+  if(celebrating)celebration.draw(g,room,t);
+  if(room==='hall'){
+   decor.rug();
+   g.save();g.globalCompositeOperation='lighter';
+   const glow=g.createRadialGradient(44,110,1,44,110,34);
+   glow.addColorStop(0,'rgba(255,135,20,'+(.14+.06*Math.sin(t*7)+(s.forge?.19:0))+')');glow.addColorStop(1,'#ff912000');g.fillStyle=glow;g.fillRect(8,70,75,77);
+   for(let i=0;i<9;i++)r(43+Math.sin(i*31+t)*6,123-(i*11+t*13)%26,1,1,'#fb842e');
+   g.restore()
+  }
+
+  if(mark){
+    const pulse=1+Math.sin(t*9)*.2;
+    g.strokeStyle='#ffce85';
+    g.beginPath();
+    g.ellipse(mark.x,mark.y,8*pulse,3*pulse,0,0,7);
+    g.stroke();
+    r(mark.x-1,mark.y-1,2,2,'#fff2bf')
+  }
+  const page=objects.find(o=>o.id==='page');
+  if(page)paper(page.x,page.y,t);
+  const cast=objects.filter(o=>['smith','mage','sailor','cat'].includes(o.id));
+  for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
+   if(a===hero)actors(g,'hero',hero.x,hero.y,t,hero.walk,hero.dir);
+   
+   else {
+    if(a.id==='cat')decor.manuscript(a.x,a.y,t,cat,s.gifts.includes(6),catAwake,hero.x);
+    if(a.id==='smith')decor.hearth(a.x,a.y,t);
+    if(a.id==='sailor')decor.counter(a.x,a.y,t);
+    if(a.id==='mage')decor.astronomer(a.x,a.y,t,s.lenses===3);
+    const index={cat:6,smith:0,mage:4,sailor:2}[a.id];
+    if(!s.gifts.includes(index)){
+     const y=a.y-(a.id==='mage'?65:a.id==='sailor'?43:60)+Math.round(Math.sin(t*3));
+     g.fillStyle='#422731';g.beginPath();g.arc(a.x,y,5,0,7);g.fill();
+     r(a.x-1,y-3,2,4,'#ffda78');r(a.x-1,y+2,2,1,'#ffda78')
+    }
+   }
+  }
+  if(room==='hall'){
+   decor.table(5,192,76);
+   decor.candle(13,192,t);
+   decor.mug(29,195);
+  }
+ }
+ function icon(index){const c=document.createElement('canvas');c.width=c.height=32;pen=c.getContext('2d');const gold='#f5c46f',edge='#946648',gem='#78b9ad';switch(index){
+ case 0:r(6,6,11,10,gold);pen.clearRect(9,9,5,4);r(14,14,4,5,gold);r(17,18,4,5,gold);r(20,21,7,4,gold);r(23,18,3,4,gold);break;
+ case 1:p([[15,3],[27,10],[28,22],[16,29],[4,21],[4,10]],'#b482aa');p([[15,6],[24,21],[8,21]],'#e7b5ca');r(14,14,3,4,'#724c74');break;
+ case 2:r(13,3,6,5,gold);p([[8,8],[23,8],[28,14],[26,23],[20,28],[10,27],[4,20],[4,14]],gold);p([[9,11],[21,11],[24,17],[20,24],[11,24],[7,19]],'#43686a');p([[22,12],[17,20],[11,23],[15,16]],'#f6e8bc');break;
+ case 3:r(3,9,26,15,'#e3ac77');r(6,12,20,9,'#99635c');for(let x=7;x<25;x+=4)r(x,14,2,5,gold);break;
+ case 4:p([[5,7],[8,7],[12,21],[18,23],[23,18],[25,6],[28,6],[26,21],[20,28],[11,27]],gold);for(let i=0;i<3;i++)r(12+i*4,9,1,12,'#f7ddae');break;
+ case 5:r(12,4,8,4,edge);r(13,8,6,6,gold);p([[11,13],[21,13],[26,20],[24,27],[8,27],[6,20]],gem);r(10,18,3,5,'#c9e6c6');break;
+ case 6:
+  r(4,3,23,26,'#462333');r(6,23,20,5,'#ffdd9e');r(7,25,17,1,edge);
+  r(5,2,22,22,'#ac4349');r(6,2,3,22,'#742e43');r(10,4,15,18,gold);
+  r(11,5,13,16,'#783047');r(19,24,3,6,'#cf5350');
+  for(const [x,y] of [[12,11],[15,8],[18,8],[21,11]])r(x,y,2,3,gold);
+  r(15,14,5,4,gold);r(14,15,7,2,gold);break}
+ pen=g;return c}
+ return {draw,icon,cat,mug:decor.mug};
+})();

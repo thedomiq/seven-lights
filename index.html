@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#16121e">
+  <title>Таверна семи огней</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><canvas id="lantern" width="16" height="20"></canvas>Таверна семи огней</div>
+  <nav>
+    <button id="audio" aria-label="Выключить звуки" aria-pressed="true">♫ Звук</button>
+    <button id="hints" aria-label="Подсветить объекты" aria-pressed="false"><canvas id="eye" width="16" height="14"></canvas><span>Подсказки</span></button>
+    <button id="replay" hidden>Ещё тост!</button>
+    <button id="journal"><canvas id="book" width="16" height="16"></canvas>Журнал</button>
+    <button id="newGame">Новая игра</button>
+  </nav>
+</header>
+<main>
+  <div class="frame">
+    <div class="viewport" id="view">
+      <canvas id="art" width="400" height="208" aria-label="Игровая локация"></canvas>
+      <div id="spots"></div>
+      <div class="speech" aria-live="polite"><b id="who"></b><span id="line"></span></div>
+      <div id="transition"></div>
+    </div>
+    <h1 id="room"></h1>
+    <i></i><i></i><i></i><i></i>
+  </div>
+  <section class="belt">
+    <div class="character">
+      <canvas id="portrait" width="32" height="32"></canvas>
+      <div><b>Саша</b><div id="tip"></div></div>
+    </div>
+    <div class="bag"><div><small>Подарки</small><div id="counter"></div></div><div id="slots"></div></div>
+  </section>
+</main>
+<dialog id="modal"><button id="dismiss" aria-label="Закрыть">×</button><div id="content"></div></dialog>
+<script src="gifts.js"></script><script src="sprites.js"></script><script src="ambience.js"></script><script src="audio.js"></script>
+<script src="puzzles.js"></script><script src="tavern.js"></script><script src="celebration.js"></script><script src="landscape.js"></script><script src="wizard.js"></script>
+<script src="effects.js"></script><script src="finale.js"></script><script src="game.js"></script>
+</body></html>
