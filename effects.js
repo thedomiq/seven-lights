@@ -116,8 +116,7 @@ function atmosphere(g,room,t,solved){
   g.restore()
 }
 
-function flyGift(index,origin,slot){
-  const token=WorldArt.icon(index);
+function flyGift(token,origin,slot){
   const end=slot.getBoundingClientRect();
   const dx=end.left+end.width/2-origin.left-origin.width/2;
   const dy=end.top+end.height/2-origin.top-origin.height/2;

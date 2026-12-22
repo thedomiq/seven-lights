@@ -81,7 +81,7 @@ const WorldArt=(()=>{
   r(x+1,top+10,4,4,'#bc4138');
   r(x-10,top-2,5,1,'#fffcb5');r(x-8,top-4,1,5,'#fffcb5')
  }
- function draw(room,objects,hero,t,s,mark,catAwake){
+ function draw(room,objects,hero,t,s,mark,catAwake,escape){
   g.clearRect(0,0,400,208);
   const celebrating=s.gifts.length===7;
   atmosphere(g,room,t,s.lenses===3&&!celebrating);
@@ -105,16 +105,25 @@ const WorldArt=(()=>{
   }
   const page=objects.find(o=>o.id==='page');
   if(page)paper(page.x,page.y,t);
-  const cast=objects.filter(o=>['smith','mage','sailor','cat'].includes(o.id));
+  const glint=objects.find(o=>['ember','ripple','shade'].includes(o.id));
+  if(glint){
+   const {x,y,id}=glint;
+   if(id==='shade')for(let i=-1;i<=1;i++)decor.candle(x+i*7,y-4+Math.abs(i)*2,t);
+   moonlight.gleam(g,x,y-10,15,'#ab83ffa3');
+   moonlight.star(g,x,y-10,6+2*Math.sin(4*t),'#ffeaff')
+  }
+  const cast=objects.filter(o=>['vespera','smith','mage','sailor','cat','goblin'].includes(o.id));
   for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
    if(a===hero)actors(g,'hero',hero.x,hero.y,t,hero.walk,hero.dir);
    
    else {
+    if(a.id==='vespera')vespera.draw(g,a.x,a.y,t);
+    if(a.id==='goblin')goblin.draw(g,a.x,a.y,t,0,false,a.pose);
     if(a.id==='cat')decor.manuscript(a.x,a.y,t,cat,s.gifts.includes(6),catAwake,hero.x);
     if(a.id==='smith')decor.hearth(a.x,a.y,t);
     if(a.id==='sailor')decor.counter(a.x,a.y,t);
     if(a.id==='mage')decor.astronomer(a.x,a.y,t,s.lenses===3);
-    const index={cat:6,smith:0,mage:4,sailor:2}[a.id];
+    const index={vespera:5,goblin:3,cat:6,smith:0,mage:4,sailor:2}[a.id];
     if(!s.gifts.includes(index)){
      const y=a.y-(a.id==='mage'?65:a.id==='sailor'?43:60)+Math.round(Math.sin(t*3));
      g.fillStyle='#422731';g.beginPath();g.arc(a.x,y,5,0,7);g.fill();
@@ -122,6 +131,7 @@ const WorldArt=(()=>{
     }
    }
   }
+  if(escape)goblin.draw(g,escape.x,escape.y,t,escape.progress);
   if(room==='hall'){
    decor.table(5,192,76);
    decor.candle(13,192,t);
@@ -132,9 +142,20 @@ const WorldArt=(()=>{
  case 0:r(6,6,11,10,gold);pen.clearRect(9,9,5,4);r(14,14,4,5,gold);r(17,18,4,5,gold);r(20,21,7,4,gold);r(23,18,3,4,gold);break;
  case 1:p([[15,3],[27,10],[28,22],[16,29],[4,21],[4,10]],'#b482aa');p([[15,6],[24,21],[8,21]],'#e7b5ca');r(14,14,3,4,'#724c74');break;
  case 2:r(13,3,6,5,gold);p([[8,8],[23,8],[28,14],[26,23],[20,28],[10,27],[4,20],[4,14]],gold);p([[9,11],[21,11],[24,17],[20,24],[11,24],[7,19]],'#43686a');p([[22,12],[17,20],[11,23],[15,16]],'#f6e8bc');break;
- case 3:r(3,9,26,15,'#e3ac77');r(6,12,20,9,'#99635c');for(let x=7;x<25;x+=4)r(x,14,2,5,gold);break;
+ case 3:
+  r(6,4,19,24,edge);r(7,5,17,21,'#ffe2a6');
+  for(const [x,y] of [[4,3],[3,24]]){
+   r(x,y,24,5,'#723b32');r(x+1,y,21,4,'#e9ad61');r(x+2,y,19,1,'#fff0bf');r(x+20,y+1,2,2,edge)
+  }
+  for(const x of [10,15,20]){r(x,10,1,5,edge);r(x+1,11,2,1,edge);r(x-1,13,1,1,edge)}
+  r(6,17,19,3,'#932c41');r(12,16,8,6,'#ad283a');r(13,15,6,8,'#da4340');
+  r(14,17,4,4,gold);r(15,18,2,2,'#ac303b');break;
  case 4:p([[5,7],[8,7],[12,21],[18,23],[23,18],[25,6],[28,6],[26,21],[20,28],[11,27]],gold);for(let i=0;i<3;i++)r(12+i*4,9,1,12,'#f7ddae');break;
- case 5:r(12,4,8,4,edge);r(13,8,6,6,gold);p([[11,13],[21,13],[26,20],[24,27],[8,27],[6,20]],gem);r(10,18,3,5,'#c9e6c6');break;
+ case 5:
+  for(let i=0;i<7;i++)for(const x of [4+i*1.6,26-i*1.6])r(x,2+i*1.65,2,2,i%2?edge:gold);
+  for(const [w,h,color] of [[11,10,edge],[10,9,gold],[8,8,'#492456'],[6,7,'#9960db'],[4,5,'#d7adff']])
+   p([[16,20-h],[16+w,18],[16,20+h],[16-w,18]],color);
+  moonlight.star(pen,16,19,6,'#fff6dd');r(15,9,3,3,gold);break;
  case 6:
   r(4,3,23,26,'#462333');r(6,23,20,5,'#ffdd9e');r(7,25,17,1,edge);
   r(5,2,22,22,'#ac4349');r(6,2,3,22,'#742e43');r(10,4,15,18,gold);

@@ -190,8 +190,37 @@ const music=(()=>{
       nextBeat+=scores[room].step
     }
   }
+  let memoryTrack=null;
+  function fadeMemory(){
+    if(!memoryTrack)return;
+    const {source,bus}=memoryTrack,now=ctx.currentTime;
+    memoryTrack=null;
+    bus.gain.setTargetAtTime(0,now,.08);
+    source.stop(now+.4);
+    if(room==='loft')buses.loft.gain.setTargetAtTime(1,now,.45)
+  }
+  function memory(key){
+    fadeMemory();
+    if(!ctx||!enabled||document.hidden)return;
+    const samples=echoes.render(key),buffer=ctx.createBuffer(1,samples.length,echoes.rate);
+    buffer.getChannelData(0).set(samples);
+    const source=ctx.createBufferSource(),bus=gain(master,.82);
+    source.buffer=buffer;source.connect(bus);
+    memoryTrack={source,bus};
+    buses.loft.gain.setTargetAtTime(.055,ctx.currentTime,.12);
+    source.onended=()=>{
+      if(memoryTrack?.source===source){
+       memoryTrack=null;
+       if(room==='loft')buses.loft.gain.setTargetAtTime(1,ctx.currentTime,.55)
+      }
+      bus.disconnect()
+    };
+    source.start()
+  }
+  document.getElementById('modal').addEventListener('close',fadeMemory);
   function enter(name){
     if(!ctx||room===name)return;
+    fadeMemory();
     room=name;
     for(const [id,bus] of Object.entries(buses)){
       bus.gain.setTargetAtTime(id===room?1:0,ctx.currentTime,.32)
@@ -239,6 +268,9 @@ const music=(()=>{
   function effect(id,i=0){
     if(!ctx||!enabled||document.hidden)return;
     switch(id){
+      case 'dice':wood();tone(180+i*33,.09,.08-i*.012,0,85);break;
+      case 'veil':tone(146.83,3,.064,0,293.66,master,.4);tone(220,3,.035,.15,440,master,.5);break;
+      case 'seal':[587,740,880,1175].forEach((f,j)=>bell(f,.06,j*.09));break;
       case 'launch':
         rustle(1850,.55,.054,0,buses.dock,.1);
         tone(410+i*7,.64,.027,0,1310+i*13,buses.dock,.19);
@@ -254,6 +286,8 @@ const music=(()=>{
         }
         break
       }
+      case 'goblin':tone(590,.08,.08,0,890);tone(1180,.12,.064,.08,1480);break;
+      case 'hop':tone(230,.17,.08,0,680);wood(.21);break;
       case 'step':wood();break;
       case 'up':wood();wood(.14);wood(.28);break;
       case 'out':case 'back':
@@ -298,5 +332,5 @@ const music=(()=>{
     button.setAttribute('aria-label',enabled?'Выключить звуки':'Включить звуки');
     effect('hints')
   };
-  return {enter,effect,birthday,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
+  return {enter,effect,memory,fadeMemory,birthday,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
 })();

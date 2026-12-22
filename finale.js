@@ -10,8 +10,8 @@ const finale=(()=>{
     ['cat',wizardName,'С днём рождения, Саша! Мур-р-р!',166],
     ['hero','Саша','За нашу партию!',225],
     ['sailor','Штурман','Все кружки на абордаж! За Сашу!',266],
-    ['druid','Друид','Пусть каждый бросок будет с преимуществом!',315],
-    ['knight','Рыцарь','Пусть партия всегда собирается в полном составе!',360]
+    ['vespera','Веспера','За Сашу! И за право никому не объяснять, почему завтра у тебя выходной.',315],
+    ['goblin',goblin.name,'Саша, счастья тебе по полной цене! А игры пусть будут со скидкой в девяносто процентов!',360]
   ];
   const order=[3,5,0,2,6,1,7,4];
   let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
@@ -68,7 +68,6 @@ const finale=(()=>{
     scene.append(fireLayer);
     scene.style.backgroundImage='url(feast.png)';
     byId('room').textContent='С днём рождения, Саша!';
-    byId('tip').textContent='Нажми на гостя, чтобы повторить тост';
     byId('replay').hidden=false;
     byId('replay').onclick=restart;
     byId('transition').classList.add('arrive');
@@ -164,7 +163,7 @@ const finale=(()=>{
   blow.className='blow';
   blow.textContent='Задуть свечи';
   blow.hidden=true;
-  const tip='Нажми на торт, чтобы загадать желание';
+  const tip='За столом наперебой произносили тосты. Только свечи на торте терпеливо ждали своей очереди.';
   function endWish(){
     music.endBirthday();
     wishAge=null;
@@ -179,7 +178,7 @@ const finale=(()=>{
     silence();
     waiting=true;
     document.querySelector('.speech').hidden=true;
-    byId('tip').textContent='Загадай желание, Саша!';
+    byId('tip').textContent='Даже Мурций затаил дыхание. Одну тайну в этот вечер Саша могла оставить при себе.';
     blow.hidden=false;
     blow.focus({preventScroll:true})
   };
@@ -190,7 +189,7 @@ const finale=(()=>{
     layer.querySelectorAll('.seat').forEach(seat=>seat.disabled=true);
     wishAge=0;
     songLength=music.birthday();
-    byId('tip').textContent='Пусть сбудется!';
+    byId('tip').textContent='Последняя искра погасла. Из темноты робко донеслись первые ноты.';
     scene.classList.add('wish')
   };
 
@@ -250,7 +249,7 @@ const finale=(()=>{
       if(wishAge>=songLength){
         endWish();
         next=elapsed+1.5;
-        byId('tip').textContent='С днём рождения, Саша!'
+        byId('tip').textContent='Что загадала Саша, так никто и не узнал. Хотя Мурций уверял, что догадался.'
       }
     }else if(byId('modal').open)return;
     elapsed+=dt;
@@ -282,11 +281,13 @@ const finale=(()=>{
       g.save();
       g.beginPath();g.rect(x-23,tableY-56,46,57);g.clip();
       if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
+      else if(id==='vespera')vespera.draw(g,x,y,t,true);
+      else if(id==='goblin')goblin.draw(g,x,y,t,0,true);
       else actors(g,id,x,y,t,false,x>200?-1:1);
       g.restore();
       if(speaking&&id!=='cat'){
         const hand=x+(x>200?12:-16);
-        g.fillStyle='#ffbc87';g.fillRect(hand,tableY-8-lift,5,8);
+        g.fillStyle=id==='goblin'?'#9ba94e':'#ffbc87';g.fillRect(hand,tableY-8-lift,5,8);
         WorldArt.mug(hand+2,tableY-6-lift)
       }
     }
