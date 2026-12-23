@@ -39,11 +39,11 @@ const finale=(()=>{
     ['smith','Мастер искр','Пусть глаза горят ярче моего горна!',25],
     ['plush','Плюшевая ящерка с бантом',null,86],
     ['mage','Звездочётка','Загадывай желание! Я придержу звезду.',135],
-    ['cat',wizardName,'Саша, за твой смех! А я, если что, не смеялся. Я мурлыкал.',166],
+    ['cat',wizardName,'Саша, за твой смех! А я, если что, не смеялся. Я мурлыкал. Мур-р-р!',166],
     ['hero','Саша','За нашу партию! И за то, что сундук всё-таки не мимик!',225],
     ['sailor','Штурман','Все кружки на абордаж! За Сашу!',266],
     ['vespera','Веспера','Саша, за твой амулет. Если кто-то не поймёт слова «нет», пришли его ко мне.',315],
-    ['goblin',goblin.name,'Саша! Свиток не потеряла? Там игра! Я бы сам забрал, да читать не умею!',360]
+    ['goblin',goblin.name,'Саша! Свиток не потеряла? Там игра! Я бы сам забрал, да читать не умею! Хе-хе-хе!',360]
   ];
   const order=[3,5,0,2,6,7,4];
   let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
@@ -111,7 +111,8 @@ const finale=(()=>{
     const length=recordings.get(id)?.duration;
     next=elapsed+Math.max(4.5,Number.isFinite(length)?length+.55:0);
     if(id==='all')music.reward();
-    else music.effect(id==='cat'?'purr':'sailor');
+    else if(id!=='cat')music.effect('sailor');
+    else if(!currentClip)music.effect('purr');
   }
   function position(){
     const bubble=document.querySelector('.speech');
