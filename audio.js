@@ -268,6 +268,9 @@ const music=(()=>{
   function effect(id,i=0){
     if(!ctx||!enabled||document.hidden)return;
     switch(id){
+      case 'woozy':tone(710,.91,.057,.12,168);tone(730,.88,.04,.16,151);break;
+      case 'thump':tone(114,.26,.23,0,39);rustle(210,.24,.31);clink(master,.14);break;
+      case 'wake':bell(880,.04,.13);bell(1318,.032,.32);break;
       case 'squeak':tone(730,.09,.055,0,1310);tone(1310,.14,.044,.08,615);break;
       case 'clink':clink(master);break;
       case 'chest':wood();clink(master,.16);bell(990,.05,.27);break;

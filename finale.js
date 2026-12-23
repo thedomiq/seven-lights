@@ -45,6 +45,38 @@ const finale=(()=>{
     ['vespera','Веспера','Саша, за твой амулет. Если кто-то не поймёт слова «нет», пришли его ко мне.',315],
     ['goblin',goblin.name,'Саша! Свиток не потеряла? Там игра! Я бы сам забрал, да читать не умею! Хе-хе-хе!',360]
   ];
+  const lines={
+    'cat-book':'Саша, открой мою книгу наугад. Если там шерсть, это закладка.',
+    'cat-pages':'За Сашу! Она вернула мне три страницы и ни разу не спросила, почему я на них спал.',
+    'cat-dark':'Кто погасил свечи? Я ведь вижу в темноте. А вот мой торт куда-то делся.',
+    'goblin-sale':'За Сашу! Чтоб у тебя на распродаже ни разу не выскочило «Уже в библиотеке»!',
+    'goblin-bag':'Саша, мешок подержишь? Я за одной игрой. Честно! Ну, за двумя.',
+    'goblin-recipe':'Восемь зелий? И ты уже в другом месте? Саша, дай рецепт! Я на билетах сэкономлю!',
+    'vespera-mirror':'За тебя, Саша. Ты собрала моё зеркало и умудрилась ничего у меня не разбить. Почти.',
+    'vespera-rest':'За долгий отдых, Саша. Если кто-нибудь спросит, ты на задании. Секретном.',
+    'vespera-amulet':'Саша, ты ведь помнишь, для чего я подарила тебе амулет? Мне бы сейчас такой.',
+    'hero-party':'За вас! Я думала, мы просто съедим торт. А я уже успела починить зеркало!',
+    'hero-plush':'Кто-нибудь видел кобольда? Хочу сказать ему спасибо за ящерку.'
+  };
+  const variants={
+    cat:['cat','cat-book','cat-pages'],
+    goblin:['goblin','goblin-bag','goblin-sale'],
+    hero:['hero','hero-party','hero-plush'],
+    vespera:['vespera','vespera-rest','vespera-mirror']
+  };
+  const cycles=new Map();
+  let vesperaClicks=0,recipePending=null;
+  function choose(id){
+    if(!variants[id])return id;
+    const cycle=cycles.get(id)||{left:[],last:null};
+    if(!cycle.left.length)cycle.left=variants[id].slice();
+    const options=cycle.left.filter(key=>key!==cycle.last);
+    const key=options[Math.floor(Math.random()*options.length)];
+    cycle.left.splice(cycle.left.indexOf(key),1);
+    cycle.last=key;
+    cycles.set(id,cycle);
+    return key
+  }
   const order=[3,5,0,2,6,7,4];
   let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
   // The other three seats still use their original browser voices.
@@ -52,7 +84,7 @@ const finale=(()=>{
   let currentClip=null;
   function preloadVoices(){
     if(recordings.size)return;
-    for(const id of ['cat','goblin','vespera','hero','all']){
+    for(const id of [...Object.keys(variants),'all',...Object.keys(lines)]){
       const clip=new Audio('voices/'+id+'.mp3');
       clip.preload='auto';
       clip.onended=clip.onerror=()=>{
@@ -100,19 +132,21 @@ const finale=(()=>{
     utterance.volume=.83;
     synthesis.speak(utterance)
   }
-  function toast(index){
+  function toast(index,reaction){
     active=index;
-    const [id,name,line]=seats[index]||['all','Вся партия','С днём рождения, Саша!'];
+    const [id,name,original]=seats[index]||['all','Вся партия','С днём рождения, Саша!'];
+    const key=reaction||choose(id);
+    const line=lines[key]||original;
     byId('who').textContent=name;
     byId('line').textContent=line;
     document.querySelector('.speech').hidden=false;
     position();
-    speak(id,line,index);
-    const length=recordings.get(id)?.duration;
+    speak(key,line,index);
+    const length=recordings.get(key)?.duration;
     next=elapsed+Math.max(4.5,Number.isFinite(length)?length+.55:0);
     if(id==='all')music.reward();
-    else if(id!=='cat')music.effect('sailor');
-    else if(!currentClip)music.effect('purr');
+    else if(id==='cat'){if(!currentClip)music.effect('purr')}
+    else if(id!=='goblin')music.effect('sailor');
   }
   function position(){
     const bubble=document.querySelector('.speech');
@@ -126,11 +160,13 @@ const finale=(()=>{
   function restart(){
     endWish();
     silence();
+    vesperaClicks=0;
     squeezed=-1;elapsed=0;cursor=0;active=-1;next=.65;playing=true;
     document.querySelector('.speech').hidden=true;
     music.reward()
   }
-  function start(){
+  function start(onRecipe){
+    recipePending=onRecipe;
     document.body.dataset.room='hall';
     preloadVoices();
     music.enter('hall');
@@ -148,13 +184,14 @@ const finale=(()=>{
       seat.setAttribute('aria-label',id==='plush'?name:'Тост · '+name);
       seat.style.cssText='left:'+x/4+'%;top:'+tableY/2.08+'%;width:9%;height:22%';
       seat.onclick=()=>{
+        vesperaClicks=id==='vespera'?vesperaClicks+1:0;
         if(id==='plush'){
           squeezed=elapsed;music.effect('squeak');
           byId('tip').textContent='На бантике вышиты знакомые буквы K. S. Вот что оставил путник на своём месте.';
           return
         }
         if(waiting)endWish();
-        toast(i);
+        toast(i,vesperaClicks===3?'vespera-amulet':null);
         next=Math.max(next,elapsed+4.8)
       };
       layer.append(seat)
@@ -317,19 +354,23 @@ const finale=(()=>{
     lights.globalAlpha=1
   }
 
-  function draw(dt,reduced,spell){
+  function draw(dt,reduced,spell,fall,blackout){
     if(document.hidden)return;
     if(wishAge!==null){
       wishAge+=dt;
       if(wishAge>=songLength){
         endWish();
-        next=elapsed+1.5;
+        if(!blackout)toast(seats.findIndex(([id])=>id==='cat'),'cat-dark');
         byId('tip').textContent='Что загадала Саша, так никто и не узнал. Хотя Мурций уверял, что догадался.'
       }
     }else if(byId('modal').open)return;
     elapsed+=dt;
-    if(!waiting&&wishAge===null&&playing&&elapsed>=next&&(!currentClip||elapsed>next+3)){
-      if(cursor<order.length){
+    if(!blackout&&!waiting&&wishAge===null&&playing&&elapsed>=next&&(!currentClip||elapsed>next+3)){
+      if(recipePending){
+        toast(seats.findIndex(([id])=>id==='goblin'),'goblin-recipe');
+        recipePending();
+        recipePending=null
+      }else if(cursor<order.length){
         toast(order[cursor++]);
       }else{
         toast(-1);
@@ -362,14 +403,15 @@ const finale=(()=>{
       const y=tableY+14-lift-(id==='cat'?5:0);
       g.save();
       g.beginPath();g.rect(x-23,tableY-56,46,57);g.clip();
-      if(id==='hero'&&spell?.lizard)kobold.lizard(g,x,tableY,t);
+      if(id==='hero'&&fall)actors.stumble(g,x,tableY+14,1,fall,true);
+      else if(id==='hero'&&spell?.lizard)kobold.lizard(g,x,tableY,t);
       else if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
       else if(id==='vespera')vespera.draw(g,x,y,t,true);
       else if(id==='goblin')goblin.draw(g,x,y,t,0,true);
       else actors(g,id,x,y,t,false,x>200?-1:1);
       g.restore();
       if(id==='hero'&&spell&&!reduced)kobold.motes(g,x,tableY,spell.p);
-      if(speaking&&id!=='cat'&&!(id==='hero'&&spell?.lizard)){
+      if(!blackout&&speaking&&id!=='cat'&&!(id==='hero'&&spell?.lizard)){
         const hand=x+(x>200?12:-16);
         g.fillStyle=id==='goblin'?'#9ba94e':'#ffbc87';g.fillRect(hand,tableY-8-lift,5,8);
         WorldArt.mug(hand+2,tableY-6-lift)
@@ -398,5 +440,5 @@ const finale=(()=>{
     byId('replay').onclick=null;
     layer.replaceChildren()
   }
-  return {start,leave,draw,position,silence}
+  return {start,leave,draw,position,silence,resetLines:()=>cycles.clear()}
 })();

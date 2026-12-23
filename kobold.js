@@ -194,17 +194,15 @@ const kobold=(()=>{
    ];
    const note=i<6?lore[i]:used?(i===loot.lizard?'Мир на секунду стал огромным. А хвост оказался удобным!':'Из пробки вырвался целый рой светлячков.'):'Этикетку кто-то старательно обгрыз. Под пробкой что-то шевелится.';
    desc.replaceChildren(bottle(i),node('h3',summary(i)),node('p',note));
-   if(used&&i<6)desc.append(node('b','Бонус действует до конца игры'));
-   else{
-    const sip=node('button',used?'Ещё глоток':'Попробовать','take');
-    sip.onclick=()=>{
-     if(!used)loot.used.push(i);
-     save();music.effect('sip');
-     if(i<6){select(i);music.effect('star',i%5)}
-     else drink(i===loot.lizard)
-    };
-    desc.append(sip)
-   }
+   if(used&&i<6)desc.append(node('b','Бонус действует до конца игры'),node('br'));
+   const sip=node('button',used?'Ещё глоток':'Попробовать','take');
+   sip.onclick=()=>{
+    if(!used)loot.used.push(i);
+    save();music.effect('sip');
+    if(i<6){select(i);music.effect('star',i%5)}
+    drink(i,i===loot.lizard)
+   };
+   desc.append(sip)
   }
   for(let i=0;i<8;i++){
    const b=node('button');b.append(bottle(i),node('span',i<6?names[i]:'?'));

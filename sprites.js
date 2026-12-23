@@ -34,15 +34,15 @@ const actors=(()=>{
  hats.bard=['  gg           ','   gg kkkkk    ','    ggcccllk   ','   kcgccccccl  ','  kggggggggggk ',' kccccccccccclk'];
  hats.druid=[' k   k   k   k ',' kk  k   k  kk ','  kkkk   kkkk  ','    kkkkkkk    ','  kcllcccllck  ','  klglglglglk  '];
  hats.knight=['      ggg      ','     ggg       ','    kclllck    ','   kcllllcck   ','  kccccccccck  ','  kgggggggggk  '];
- function draw(g,id,x,y,t,walk,dir,sip=0){
+ function draw(g,id,x,y,t,walk,dir,sip=0,falling=false){
   const [c,l,h,d]=palettes[id];
   const colors={k:'#211828',d,h,c,l,f:'#ffcf98',s:'#ec9a71',t:'#ad5247',b:'#43273a',g:'#fac65e'};
   const size=2;
   g.save();g.translate(Math.round(x),Math.round(y));
-  g.fillStyle='#160f20a8';g.beginPath();g.ellipse(0,-1,15,3,0,0,7);g.fill();
+  if(!falling){g.fillStyle='#160f20a8';g.beginPath();g.ellipse(0,-1,15,3,0,0,7);g.fill()}
   g.scale(dir*size,size);
   const step=walk?Math.round(Math.sin(t*14)*2):0;
-  const blink=sip>.8||(t+x*.03)%4.5>4.36;
+  const blink=falling||sip>.8||(t+x*.03)%4.5>4.36;
   const sailor=id==='sailor';
   function paint(lines,x0,y0){
    lines.forEach((row,j)=>[...row].forEach((key,i)=>{
@@ -72,5 +72,30 @@ const actors=(()=>{
   if(id==='sailor')paint(['bbb','bb ','b  '],1,-18);
   g.restore()
  }
+ // Pivot at the boots, then settle onto the shoulder.
+ draw.stumble=(g,x,y,dir,{t,fall},seated=false)=>{
+  const side=seated?-1:x<110?1:x>295?-1:dir;
+  const wobble=.19*Math.sin(t*10)*(1-fall);
+  const bounce=Math.max(0,1-Math.abs(t-1.42)/.08);
+  const angle=side*(fall*Math.PI/2+wobble-.08*bounce);
+  const footX=Math.round(x-side*fall*10);
+  const footY=Math.round(Math.min(y,202)+(seated?12:-14)*fall+3*bounce);
+  g.save();
+  if(!seated){
+   g.fillStyle='#160f2088';
+   g.beginPath();g.ellipse(x+side*fall*15,Math.min(y,202),15+fall*13,3,0,0,7);g.fill()
+  }
+  g.save();
+  g.translate(footX,footY);g.rotate(angle);
+  g.scale(1,1-.12*Math.sin(fall*Math.PI));
+  draw(g,'hero',0,0,0,false,dir,0,true);
+  g.restore();
+  const cx=footX+Math.sin(angle)*42,cy=footY-Math.cos(angle)*42-21;
+  for(let i=0;i<5;i++){
+   const a=t*5+i*Math.PI*.4;
+   moonlight.star(g,Math.round(cx+Math.cos(a)*16),Math.round(cy+Math.sin(a)*5),2+i%2,i%2?'#ffde72':'#a2fff1')
+  }
+  g.restore()
+ };
  return draw
 })();

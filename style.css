@@ -341,3 +341,5 @@ dialog:has(.conversation) #dismiss{z-index:2;right:13px;top:11px;background:none
 .brew p{font:17px/1.3 Georgia;color:#ffefd6;margin:8px auto}
 .loot-detail button+button{margin-left:6px}
 @media(max-width:520px){.elixirs{grid-template-columns:repeat(2,minmax(0,1fr))}.elixirs button{flex-direction:row;font-size:11px}.elixirs canvas{width:32px}}
+
+body[inert]::after{content:"";position:fixed;inset:0;background:#090610;z-index:1000;opacity:var(--blackout,0)}

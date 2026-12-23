@@ -114,7 +114,8 @@ const WorldArt=(()=>{
   }
   const cast=objects.filter(o=>['kobold','vespera','smith','mage','sailor','cat','goblin'].includes(o.id));
   for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
-   if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t);
+   if(a===hero&&hero.fall)actors.stumble(g,a.x,a.y,hero.dir,hero.fall);
+   else if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t);
    else if(a===hero)actors(g,'hero',hero.x,hero.y,t,hero.walk,hero.dir);
    
    else {

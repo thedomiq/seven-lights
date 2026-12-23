@@ -4,8 +4,57 @@
  const spot=(id,label,x,y,w,h)=>({id,label,x,y,w,h});
  const collector=spot('goblin',goblin.name,272,179,60,59);
  let vanishing=null,spell=null;
- function drink(lizard){
-  closeModal();spell={start:clock,duration:lizard?1.1:2.2,lizard,p:0}
+ // A mystery potion temporarily closes the bag. Returning straight to it
+ // continues the round, but leaving the chest voluntarily ends it.
+ const tasted=new Set();
+ let blackout=null;
+ function drink(i,lizard){
+  tasted.add(i);
+  if(tasted.size===8){
+   tasted.clear();
+   closeModal();
+   spell=null;
+   bubble.hidden=true;
+   meeting=false;
+   s.recipePending=true;save();
+   const roomsLeft=Object.keys(names).filter(id=>id!==s.room);
+   blackout={start:clock,destination:roomsLeft[Math.floor(Math.random()*roomsLeft.length)],short:reduced.matches};
+   document.body.inert=true;
+   sound('woozy');
+   return
+  }
+  if(i>=6){
+   closeModal();spell={start:clock,duration:lizard?1.1:2.2,lizard,p:0}
+  }
+ }
+ function updateBlackout(){
+  const trip=blackout;
+  const t=(clock-trip.start)*(trip.short?3:1);
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  const fall=clamp((t-.86)/.48);
+  hero.fall=trip.short||trip.moved?null:{t,fall:fall*fall};
+  if(fall===1&&!trip.landed){
+   trip.landed=true;sound('thump')
+  }
+  const dark=clamp((t-1.6)/.65)*clamp((3.55-t)/.8);
+  document.body.style.setProperty('--blackout',dark);
+  if(t>=2.45&&!trip.moved){
+   trip.moved=true;
+   hero.fall=null;
+   if(s.atTable){finale.leave();s.atTable=false}
+   visit(trip.destination,s.room);
+   if(!s.atTable)Object.assign(hero,{x:145,y:182,dir:1});
+   $('tip').textContent={
+    dock:'Саша открыла глаза. Волны качали причал. Или это всё ещё зелья?',
+    loft:'Саша насчитала два созвездия Кота. Через пару секунд они слились в одно.',
+    hall:'Из-под стола донеслось тихое «ик». На этот раз сундучок был ни при чём.'
+   }[trip.destination];
+   sound('wake')
+  }
+  if(t>=3.55){
+   blackout=null;document.body.inert=false;
+   document.body.style.removeProperty('--blackout')
+  }
  }
  let departure=null,patrolTime=0,collectorButton=null,meeting=false,goodbye=0;
  function walkPier(dt){
@@ -81,15 +130,22 @@
  const node=(tag,txt,cls)=>{let n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
  function openModal(){finale.silence();target=null;onArrival=null;hero.walk=false;if(!$('modal').open)$('modal').showModal()}
  function closeModal(){sound('click');if(!s.pending.length)$('modal').close()}
- $('dismiss').onclick=closeModal;$('modal').addEventListener('cancel',e=>{if(s.pending.length)e.preventDefault()});
+ document.addEventListener('click',e=>{
+  if(!e.target.closest('#modal,#bag'))tasted.clear()
+ },true);
+ $('modal').addEventListener('cancel',e=>{
+  if(s.pending.length)e.preventDefault();
+  else tasted.clear()
+ });
+ $('dismiss').onclick=()=>{tasted.clear();closeModal()};
  function enterParty(){
   departure=null;vanishing=null;spell=null;
   target=null;
   onArrival=null;
   hero.walk=false;
-  s.atTable=true;
+  s.room='hall';s.atTable=true;
   save();
-  finale.start();
+  finale.start(s.recipePending?()=>{delete s.recipePending;save()}:null);
   for(const exit of [spot('up','В мансарду',291,103,50,62),spot('out','На причал',371,110,30,44)]){
    const button=makeSpot(exit);
    button.onclick=()=>{
@@ -125,6 +181,7 @@
    highlight=false;
    $('hints').setAttribute('aria-pressed','false');
    catClicked=-Infinity;
+   finale.resetLines();
    returnToHall();
    belt()
   };
@@ -188,7 +245,7 @@
     if(item.id===1){
      kobold.sparkle(detail.querySelector('h3'));
      const unlock=node('button','Открыть сундук','take');
-     unlock.onclick=()=>kobold.open(s,node,area,save,()=>inventory(1),drink);
+     unlock.onclick=()=>kobold.open(s,node,area,save,()=>{tasted.clear();inventory(1)},drink);
      detail.append(unlock)
     }else{
      const read=node('button',item.id===6?'Открыть книгу':item.id===3?'Развернуть свиток':'Прочесть поздравление','take');
@@ -205,7 +262,7 @@
   else detail.append(satchel.icon('bag'),node('p','На дне нашлась только пара крошек. А места хватит на целое приключение.'));
   openModal();$('modal').scrollTop=0
  }
- bag.onclick=()=>inventory();
+ bag.onclick=()=>inventory(tasted.size?1:undefined);
  function award(indices){s.pending.push(...indices.filter(i=>!s.gifts.includes(i)&&!s.pending.includes(i)));save();if(s.pending.length){music.reward();giftCard(s.pending[0],true)}}
  function jobs(){return [
  [5,vespera.title,vespera.hint(s.memory)],
@@ -562,17 +619,18 @@
  $('art').onclick=e=>{if(s.atTable)return;const b=$('art').getBoundingClientRect();go((e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*208,null)};
  $('hints').onclick=()=>{sound('hints');highlight=!highlight;$('spots').classList.toggle('marked',highlight);$('hints').setAttribute('aria-pressed',highlight)};
  function frame(now){let dt=Math.min(.06,(now-previous)/1000);previous=now;clock+=dt;
+ if(blackout)updateBlackout();
  if(spell){
   spell.p=(clock-spell.start)/spell.duration;
   if(spell.p>=1)spell=null
  }
  hero.lizard=!!spell?.lizard;
  if(s.atTable){
-  finale.draw(dt,reduced.matches,spell);
+  finale.draw(dt,reduced.matches,spell,hero.fall,!!blackout);
   requestAnimationFrame(frame);
   return
  }
- if(vanishing!==null&&clock-vanishing>=1.4){
+ if(vanishing!==null&&clock-vanishing>=1.4&&!blackout){
   vanishing=null;
   if(s.gifts.length===7){enterParty();requestAnimationFrame(frame);return}
  }
