@@ -277,7 +277,7 @@
  const credits=node('details');
  credits.append(node('summary','Озвучка и фоновые записи'));
  for(const [text,url] of [
-  ['Голоса тостов · Silero v4_ru · CC BY-NC','https://github.com/snakers4/silero-models'],
+  ['Голоса Саши, Весперы, Мурция и гоблина · elevenlabs.io','https://elevenlabs.io/'],
   ['Restaurant ambience · stephan · Public domain','https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg'],
   ['NausetBeach · Groov3','https://commons.wikimedia.org/wiki/File:NausetBeach.ogg'],
   ['Запись прибоя и её обработка · CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/']
