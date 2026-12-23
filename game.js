@@ -3,6 +3,10 @@
  const names={hall:'Зал у камина',dock:'Лунный причал',loft:'Звёздная мансарда'};
  const spot=(id,label,x,y,w,h)=>({id,label,x,y,w,h});
  const collector=spot('goblin',goblin.name,272,179,60,59);
+ let vanishing=null,spell=null;
+ function drink(lizard){
+  closeModal();spell={start:clock,duration:lizard?1.1:2.2,lizard,p:0}
+ }
  let departure=null,patrolTime=0,collectorButton=null,meeting=false,goodbye=0;
  function walkPier(dt){
   if(!collectorButton||s.room!=='dock'||s.gifts.includes(3))return;
@@ -25,7 +29,7 @@
   collectorButton.lastElementChild.style.setProperty('--anchor',pose.x/4+'cqw')
  }
  const rooms={
- hall:[spot('fire','Руны очага',36,135,45,66),spot('smith','Мастер искр',77,145,36,51),spot('sailor','Штурман',151,103,40,39),spot('cat',wizardName,243,154,47,54),spot('up','В мансарду',302,133,56,89),spot('out','На причал',371,130,38,64)],
+ hall:[spot('kobold',kobold.name,335,191,78,58),spot('fire','Руны очага',36,135,45,66),spot('smith','Мастер искр',77,145,36,51),spot('sailor','Штурман',151,103,40,39),spot('cat',wizardName,243,154,47,54),spot('up','В мансарду',302,133,56,89),spot('out','На причал',371,130,38,64)],
  dock:[collector,spot('back','В таверну',43,134,48,66),spot('boat','Переправа',197,135,66,50),spot('ship','Парусник',353,119,80,86)],
  loft:[spot('vespera','Веспера',169,148,40,59),spot('back','В таверну',36,138,64,43),spot('chart','Атлас',122,112,46,26),spot('scope','Телескоп',293,130,56,81),spot('sky','Ночное небо',219,86,84,76),spot('mage','Звездочётка',227,151,35,60)]
  };
@@ -42,6 +46,11 @@
  if(!s.vesperaVersion){
   s.gifts=s.gifts.filter(i=>i!==5);s.pending=s.pending.filter(i=>i!==5);
   s.vesperaVersion=1
+ }
+ // Replace the extra die from the hearth with the traveller's own gift.
+ if(!s.koboldVersion){
+  s.gifts=s.gifts.filter(i=>i!==1);s.pending=s.pending.filter(i=>i!==1);
+  s.koboldVersion=1
  }
  // Older completed saves always opened at the banquet.
  s.atTable=s.gifts.length===7 && (s.atTable!==false||s.room==='hall');
@@ -74,7 +83,7 @@
  function closeModal(){sound('click');if(!s.pending.length)$('modal').close()}
  $('dismiss').onclick=closeModal;$('modal').addEventListener('cancel',e=>{if(s.pending.length)e.preventDefault()});
  function enterParty(){
-  departure=null;
+  departure=null;vanishing=null;spell=null;
   target=null;
   onArrival=null;
   hero.walk=false;
@@ -110,8 +119,8 @@
   cancel.onclick=closeModal;
   confirm.onclick=()=>{
    closeModal();
-   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1};
-   departure=null;
+   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1,koboldVersion:1};
+   departure=null;vanishing=null;spell=null;
    meeting=false;patrolTime=0;goodbye=0;collector.x=272;
    highlight=false;
    $('hints').setAttribute('aria-pressed','false');
@@ -131,7 +140,10 @@
   if(!fresh)sound(index===6||index===3?'page':'bag');
   const item=gifts[index],content=$('content');content.replaceChildren();$('dismiss').hidden=fresh;
   const pic=node('div',undefined,'relic'+(fresh?' bestow':''));pic.append(WorldArt.icon(index));
-  content.append(node('small',fresh?'✦  ПОЛУЧЕН ПОДАРОК':'ТВОЙ ПОДАРОК'),pic,node('h2',item.name),node('p',item.wish,'wish-text'),node('p',item.author,'credited'));
+  content.append(node('small',fresh?'✦  ПОЛУЧЕН ПОДАРОК':'ТВОЙ ПОДАРОК'),pic,node('h2',item.name));
+  if(item.wish)content.append(node('p',item.wish,'wish-text'));
+  content.append(node('p',item.author,'credited'));
+  if(index===1)content.querySelectorAll('h2,.credited').forEach(kobold.sparkle);
   if(index===5)content.append(node('p','Даёт преимущество на спасброски против нежелательных социальных взаимодействий.','scroll-note'));
   if(index===3)content.append(node('p','ᚠ ᚷ ᚱ ✧ ᚦ ᛟ ᛒ ✧ ᛞ ᛉ ᚹ','scroll-note'),
     node('p','На полях мелким почерком выведено «Произнеси заклинание в церкви Габена Премудрого, и в твоей библиотеке Steam появится игра».'));
@@ -147,7 +159,9 @@
     s.gifts.push(index);s.pending.shift();save();belt();spots();sound('bag');
     if(!reduced.matches)flyGift(WorldArt.icon(index),origin,$('bag'));
     if(s.pending.length)giftCard(s.pending[0],true);else{$('dismiss').hidden=false;closeModal();
-      if(index===3&&!reduced.matches&&s.room==='dock'){
+      if(index===1&&!reduced.matches){
+       vanishing=clock;bubble.hidden=true;sound('vanish')
+      }else if(index===3&&!reduced.matches&&s.room==='dock'){
        departure={start:clock,...collector,progress:0};
        bubble.hidden=true;
        sound('hop')
@@ -171,9 +185,16 @@
    [...grid.children].forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i));
    detail.replaceChildren(item.icon(),node('small',item.kind),node('h3',item.name),node('p',item.description));
    if(item.id!==undefined){
-    const read=node('button',item.id===6?'Открыть книгу':item.id===3?'Развернуть свиток':'Прочесть поздравление','take');
-    read.onclick=()=>giftCard(item.id,false);
-    detail.append(read)
+    if(item.id===1){
+     kobold.sparkle(detail.querySelector('h3'));
+     const unlock=node('button','Открыть сундук','take');
+     unlock.onclick=()=>kobold.open(s,node,area,save,()=>inventory(1),drink);
+     detail.append(unlock)
+    }else{
+     const read=node('button',item.id===6?'Открыть книгу':item.id===3?'Развернуть свиток':'Прочесть поздравление','take');
+     read.onclick=()=>giftCard(item.id,false);
+     detail.append(read)
+    }
    }
   }
   items.forEach((item,i)=>{
@@ -189,12 +210,13 @@
  function jobs(){return [
  [5,vespera.title,vespera.hint(s.memory)],
  [6,'Сбежавшие шутки',s.pages.length===3?'Три листка тихонько хихикают в сумке. Интересно, их хозяин ещё спит?':'Сквозняк разнёс шутки по трём уголкам таверны и гавани. В сумке '+s.pages.length+' из 3.'],
+ [1,'Голос из кружки','Усталый путник у входа утверждает, что его прабабушка знает Сашу.'],
  [0,'Разжечь камин',s.forge?'У мастера наконец запахло пирогом.':'Пять рун у камина. Тронешь одну — отзовутся соседние.'],
  [2,'Достать посылку',s.cargo?'Все целы. За стойкой об этом пока не знают.':'Лиса, гусь и зерно на том берегу. Верёвка от лодки тянется к вороту.'],
  [3,'Угадай игру',goblin.hint(s.quiz)],
  [4,'Настроить небосвод',s.lenses===3?'Над мансардой сияет знак, которого так ждала звездочётка.':'В атласе у звёзд есть нити. В телескопе они почему-то пропали.']
  ]}
- $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({0:'У очага еле теплится огонь.',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'В мансарде до сих пор горит свет.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
+ $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У очага еле теплится огонь.',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'В мансарде до сих пор горит свет.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
  const credits=node('details');
  credits.append(node('summary','Фоновые записи'));
  for(const [text,url] of [
@@ -211,13 +233,13 @@
  $('dismiss').hidden=false;openModal()};
  function visit(id,from){
  if(s.gifts.length===7&&id==='hall')return enterParty();
- departure=null;
+ departure=null;vanishing=null;spell=null;
  celebration.reset(clock);
  s.room=id;music.enter(id);hero.x=id==='hall'?(from==='dock'?354:314):42;hero.y=153;hero.dir=hero.x>200?-1:1;save();spots();const f=$('transition');f.classList.remove('arrive');void f.offsetWidth;f.classList.add('arrive');
  bubble.hidden=true;
  }
  function npc(index,name,ready,request,thanks){if(s.gifts.includes(index)){narrate(name,'Мой подарок у тебя. Увидимся за праздничным столом!');return}
- if(!s.jobs.includes(index))s.jobs.push(index);if(ready){narrate(name,thanks);award(index===0?[0,1]:[index])}else narrate(name,request);save()}
+ if(!s.jobs.includes(index))s.jobs.push(index);if(ready){narrate(name,thanks);award([index])}else narrate(name,request);save()}
  // Spoken replies, physical actions and checks share one conversation view.
  function dialogue(who,line,options,{aside,approval,illustration}={}){
   const modal=$('modal'),box=node('section',undefined,'conversation');
@@ -225,13 +247,15 @@
   const portrait=node('canvas',undefined,'speaker-art');
   portrait.width=48;portrait.height=36;
   const g=portrait.getContext('2d');
-  if(who===goblin.name)goblin.draw(g,25,53,1,0,true);
+  if(who===kobold.name)kobold.portrait(g);
+  else if(who===goblin.name)goblin.draw(g,25,53,1,0,true);
   else if(who==='Веспера')vespera.draw(g,24,58,8,true);
   else actors(g,'sailor',24,53,1,false,-1);
   const title=node('h2',who);
   title.tabIndex=-1;
+  if(who===kobold.name)kobold.sparkle(title);
   script.append(title);
-  for(const sentence of line.split('\n'))script.append(node('p',sentence));
+  for(const sentence of line.split('\n')){const p=node('p',sentence);if(who===kobold.name)kobold.sparkle(p);script.append(p)}
   if(aside)script.append(node('p',aside,'stage-direction'));
   if(approval)script.append(node('p','♥ '+who+' одобряет','approval'));
   npc.append(portrait,script);
@@ -297,7 +321,11 @@
  case 'out':return visit('dock','hall');case 'up':return visit('loft','hall');case 'back':return visit('hall',s.room);
  case 'vespera':case 'ember':case 'ripple':case 'shade':
   return vespera.interact(id,{s,node,area:$('content'),open:openModal,close:closeModal,save,spots,narrate,award,reduced,dialogue});
- case 'smith':return npc(0,'Мастер искр',s.forge,'Пирог в печи с обеда. А пока все пять рун разом не загорятся, так и будем есть тесто.','Пахнет корицей! А вот и твои свёртки.');
+ case 'kobold':
+  if(!s.jobs.includes(1))s.jobs.push(1);
+  save();
+  return kobold.talk(dialogue,()=>{s.elixirs??=kobold.pack();award([1])});
+ case 'smith':return npc(0,'Мастер искр',s.forge,'Пирог в печи с обеда. А пока все пять рун разом не загорятся, так и будем есть тесто.','Пахнет корицей! А вот и твой свёрток.');
  case 'sailor':
   if(s.quiz?.orderUp&&!s.quiz.paid){
    const food=satchel.food(s.quiz.orderUp),pic=food.icon();
@@ -356,10 +384,10 @@
   break;
  }save()
  }
- const guestIds=new Set(['vespera','mage','sailor','smith','cat','goblin']);
+ const guestIds=new Set(['kobold','vespera','mage','sailor','smith','cat','goblin']);
  const pages={hall:[190,106],dock:[126,170],loft:[337,157]};
  function objects(){
-  const local=rooms[s.room].filter(o=>s.gifts.length===7?!guestIds.has(o.id):o.id!=='goblin'||!s.gifts.includes(3));
+  const local=rooms[s.room].filter(o=>s.gifts.length===7?!guestIds.has(o.id):(o.id!=='goblin'||!s.gifts.includes(3))&&(o.id!=='kobold'||!s.gifts.includes(1)));
   if(s.jobs.includes(5)&&!s.gifts.includes(5)&&!s.memory.parts.includes(s.room)){
    local.push({hall:spot('ember','Холодный блик',41,114,24,24),dock:spot('ripple','Лишняя звезда',111,112,29,25),loft:spot('shade','Три тени',92,110,27,30)}[s.room])
   }
@@ -371,12 +399,12 @@
   return [...local,spot('page','Листок с анекдотом',...pages[s.room],24,24)]
  }
  const approaches={
-  smith:[109,157],fire:[36,153],cat:[183,168],sailor:[118,153],
+  kobold:[293,191],smith:[109,157],fire:[36,153],cat:[183,168],sailor:[118,153],
   vespera:[142,156],mage:[191,157],scope:[294,154],sky:[188,158],up:[315,149]
  };
  function go(x,y,cb){
   meeting=false;goodbye=0;
-  if(departure&&s.gifts.length===7)return;
+  if((departure||vanishing!==null)&&s.gifts.length===7)return;
   bubble.hidden=true;updateSpeaker();
   const end={x:Math.min(384,Math.max(16,x)),y:Math.min(203,Math.max(151,y))};
   const route=[];
@@ -423,6 +451,7 @@
    }
   }
   const caption=node('span',o.label,'caption');
+  if(o.id==='kobold')kobold.sparkle(caption);
   caption.style.setProperty('--anchor',o.x/4+'cqw');
   button.append(cue,caption);
   return button
@@ -442,6 +471,9 @@
     ?'Ветер с берега донёс запах корицы. Гоблин сглотнул и проводил взглядом дымок над крышей.'
     :'За стойкой кто-то торопливо смахнул крошки с морской карты. Одна застряла на отмели.';
   }
+  if(!has(1)&&(s.gifts.length===6||active(1)))return s.room==='hall'
+   ?'Путник у двери задремал, опершись на посох. Сундучок у его ног тихонько храпел.'
+   :'В таверне один из гостей прошёл три перевала, чтобы успеть к этому вечеру.';
   if(active(5)&&s.memory.parts.length===3)return 'Три голоса зазвенели в сумке. В мансарде кто-то закрыл книгу.';
   if(active(5)&&!s.memory.parts.includes(s.room))return {
    hall:'Из самого сердца огня на Сашу дохнуло холодом.',
@@ -529,10 +561,19 @@
  $('art').onclick=e=>{if(s.atTable)return;const b=$('art').getBoundingClientRect();go((e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*208,null)};
  $('hints').onclick=()=>{sound('hints');highlight=!highlight;$('spots').classList.toggle('marked',highlight);$('hints').setAttribute('aria-pressed',highlight)};
  function frame(now){let dt=Math.min(.06,(now-previous)/1000);previous=now;clock+=dt;
+ if(spell){
+  spell.p=(clock-spell.start)/spell.duration;
+  if(spell.p>=1)spell=null
+ }
+ hero.lizard=!!spell?.lizard;
  if(s.atTable){
-  finale.draw(dt,reduced.matches);
+  finale.draw(dt,reduced.matches,spell);
   requestAnimationFrame(frame);
   return
+ }
+ if(vanishing!==null&&clock-vanishing>=1.4){
+  vanishing=null;
+  if(s.gifts.length===7){enterParty();requestAnimationFrame(frame);return}
  }
  if(departure){
   const progress=(clock-departure.start)/1.35;
@@ -549,6 +590,8 @@
  walkPier(dt);
  WorldArt.draw(s.room,objects(),hero,reduced.matches?0:clock,s,target,
   clock-catClicked<1.6||(!bubble.hidden&&$('who').textContent===wizardName),departure);
+ if(vanishing!==null&&s.room==='hall')kobold.draw($('art').getContext('2d'),335,191,clock,Math.max(.001,(clock-vanishing)/1.4));
+ if(spell&&!reduced.matches)kobold.motes($('art').getContext('2d'),hero.x,hero.y,spell.p);
  requestAnimationFrame(frame)}
  belt();bubble.hidden=true;
  if(s.atTable)enterParty();

@@ -112,18 +112,20 @@ const WorldArt=(()=>{
    moonlight.gleam(g,x,y-10,15,'#ab83ffa3');
    moonlight.star(g,x,y-10,6+2*Math.sin(4*t),'#ffeaff')
   }
-  const cast=objects.filter(o=>['vespera','smith','mage','sailor','cat','goblin'].includes(o.id));
+  const cast=objects.filter(o=>['kobold','vespera','smith','mage','sailor','cat','goblin'].includes(o.id));
   for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
-   if(a===hero)actors(g,'hero',hero.x,hero.y,t,hero.walk,hero.dir);
+   if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t);
+   else if(a===hero)actors(g,'hero',hero.x,hero.y,t,hero.walk,hero.dir);
    
    else {
+    if(a.id==='kobold')kobold.draw(g,a.x,a.y,t);
     if(a.id==='vespera')vespera.draw(g,a.x,a.y,t);
     if(a.id==='goblin')goblin.draw(g,a.x,a.y,t,0,false,a.pose);
     if(a.id==='cat')decor.manuscript(a.x,a.y,t,cat,s.gifts.includes(6),catAwake,hero.x);
     if(a.id==='smith')decor.hearth(a.x,a.y,t);
     if(a.id==='sailor')decor.counter(a.x,a.y,t);
     if(a.id==='mage')decor.astronomer(a.x,a.y,t,s.lenses===3);
-    const index={vespera:5,goblin:3,cat:6,smith:0,mage:4,sailor:2}[a.id];
+    const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,mage:4,sailor:2}[a.id];
     if(!s.gifts.includes(index)){
      const y=a.y-(a.id==='mage'?65:a.id==='sailor'?43:60)+Math.round(Math.sin(t*3));
      g.fillStyle='#422731';g.beginPath();g.arc(a.x,y,5,0,7);g.fill();
@@ -140,7 +142,7 @@ const WorldArt=(()=>{
  }
  function icon(index){const c=document.createElement('canvas');c.width=c.height=32;pen=c.getContext('2d');const gold='#f5c46f',edge='#946648',gem='#78b9ad';switch(index){
  case 0:r(6,6,11,10,gold);pen.clearRect(9,9,5,4);r(14,14,4,5,gold);r(17,18,4,5,gold);r(20,21,7,4,gold);r(23,18,3,4,gold);break;
- case 1:p([[15,3],[27,10],[28,22],[16,29],[4,21],[4,10]],'#b482aa');p([[15,6],[24,21],[8,21]],'#e7b5ca');r(14,14,3,4,'#724c74');break;
+ case 1:pen.drawImage(kobold.chest(),0,0);break;
  case 2:r(13,3,6,5,gold);p([[8,8],[23,8],[28,14],[26,23],[20,28],[10,27],[4,20],[4,14]],gold);p([[9,11],[21,11],[24,17],[20,24],[11,24],[7,19]],'#43686a');p([[22,12],[17,20],[11,23],[15,16]],'#f6e8bc');break;
  case 3:
   r(6,4,19,24,edge);r(7,5,17,21,'#ffe2a6');

@@ -3,9 +3,41 @@ const finale=(()=>{
   const scene=byId('view');
   const layer=byId('spots');
   const tableY=145;
+  const plush=document.createElement('canvas');
+  plush.width=24;plush.height=21;
+  const fabric=plush.getContext('2d');
+  const threads={x:'#281927',s:'#15605e',g:'#35a581',m:'#76db9f',l:'#d7f298',
+    c:'#ffdfa7',w:'#fff8eb',p:'#ffac88',r:'#971d42',b:'#f03d63',h:'#ff98a2'};
+  [
+    '          xx   xx',
+    '         xccxxxccx',
+    '        xsmmmmmmmgx',
+    '       xgmmllmmmlmmx',
+    '      xgmwxxmgmmwxmgx',
+    '      xgmwxxmmmmwxxmgx',
+    '      xgmxxxmmmmxxxmgx',
+    '      xgmppmllxllxlppx',
+    '      xsgmmlllllllllsx',
+    '       xsgmllxxxxllsx',
+    '        xxggllllggxx',
+    '        xrrxxggxxrrx',
+    '  xx    xhbbrxxrbbhx',
+    ' xmgx  xxbrrbhbbrrbxx',
+    ' xgsx xgxrbbrrrbbbrxgx',
+    ' xmgxxxmgxxbrlrbxxgmgx',
+    ' xsggmsggxrblclbrxggsx',
+    '  xssggsxrlclcllrxssx',
+    '   xxxxgmgxlllllxgmgx',
+    '      xmllgxsssxgllmx',
+    '       xxxxxxxxxxxxx'
+  ].forEach((row,y)=>[...row].forEach((k,x)=>{
+    if(k===' ')return;
+    fabric.fillStyle=threads[k];fabric.fillRect(x,y,1,1)
+  }));
+  let squeezed=-1;
   const seats=[
     ['smith','Мастер искр','Пусть глаза горят ярче моего горна!',25],
-    ['bard','Бард','Саша, этот припев для тебя!',86],
+    ['plush','Плюшевая ящерка с бантом',null,86],
     ['mage','Звездочётка','Загадывай желание! Я придержу звезду.',135],
     ['cat',wizardName,'С днём рождения, Саша! Мур-р-р!',166],
     ['hero','Саша','За нашу партию!',225],
@@ -13,7 +45,7 @@ const finale=(()=>{
     ['vespera','Веспера','За Сашу! И за право никому не объяснять, почему завтра у тебя выходной.',315],
     ['goblin',goblin.name,'Саша, счастья тебе по полной цене! А игры пусть будут со скидкой в девяносто процентов!',360]
   ];
-  const order=[3,5,0,2,6,1,7,4];
+  const order=[3,5,0,2,6,7,4];
   let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
   const synthesis=window.speechSynthesis;
   synthesis?.getVoices();
@@ -57,7 +89,7 @@ const finale=(()=>{
   function restart(){
     endWish();
     silence();
-    elapsed=0;cursor=0;active=-1;next=.65;playing=true;
+    squeezed=-1;elapsed=0;cursor=0;active=-1;next=.65;playing=true;
     document.querySelector('.speech').hidden=true;
     music.reward()
   }
@@ -72,12 +104,17 @@ const finale=(()=>{
     byId('replay').onclick=restart;
     byId('transition').classList.add('arrive');
     layer.replaceChildren();
-    seats.forEach(([,name,,x],i)=>{
+    seats.forEach(([id,name,,x],i)=>{
       const seat=document.createElement('button');
       seat.className='spot seat';
-      seat.setAttribute('aria-label','Тост · '+name);
+      seat.setAttribute('aria-label',id==='plush'?name:'Тост · '+name);
       seat.style.cssText='left:'+x/4+'%;top:'+tableY/2.08+'%;width:9%;height:22%';
       seat.onclick=()=>{
+        if(id==='plush'){
+          squeezed=elapsed;music.effect('squeak');
+          byId('tip').textContent='На бантике вышиты знакомые буквы K. S. Вот что оставил путник на своём месте.';
+          return
+        }
         if(waiting)endWish();
         toast(i);
         next=elapsed+4.8
@@ -242,7 +279,7 @@ const finale=(()=>{
     lights.globalAlpha=1
   }
 
-  function draw(dt,reduced){
+  function draw(dt,reduced,spell){
     if(document.hidden)return;
     if(wishAge!==null){
       wishAge+=dt;
@@ -275,17 +312,27 @@ const finale=(()=>{
       lights.clearRect(0,0,800,400)
     }
     for(const [i,[id,,,x]] of seats.entries()){
+      if(id==='plush'){
+        const age=elapsed-squeezed;
+        const squash=reduced||age>=.55?0:Math.round(7*Math.sin(age*12)*(1-age/.55));
+        g.save();g.imageSmoothingEnabled=false;
+        g.drawImage(plush,x-24-squash,tableY-42+squash,48+2*squash,42-squash);
+        g.restore();
+        continue
+      }
       const speaking=!waiting&&wishAge===null&&(i===active||!playing&&active===-1);
       const lift=speaking&&!reduced?Math.round(2+2*Math.sin(t*7)):0;
       const y=tableY+14-lift-(id==='cat'?5:0);
       g.save();
       g.beginPath();g.rect(x-23,tableY-56,46,57);g.clip();
-      if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
+      if(id==='hero'&&spell?.lizard)kobold.lizard(g,x,tableY,t);
+      else if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
       else if(id==='vespera')vespera.draw(g,x,y,t,true);
       else if(id==='goblin')goblin.draw(g,x,y,t,0,true);
       else actors(g,id,x,y,t,false,x>200?-1:1);
       g.restore();
-      if(speaking&&id!=='cat'){
+      if(id==='hero'&&spell&&!reduced)kobold.motes(g,x,tableY,spell.p);
+      if(speaking&&id!=='cat'&&!(id==='hero'&&spell?.lizard)){
         const hand=x+(x>200?12:-16);
         g.fillStyle=id==='goblin'?'#9ba94e':'#ffbc87';g.fillRect(hand,tableY-8-lift,5,8);
         WorldArt.mug(hand+2,tableY-6-lift)
