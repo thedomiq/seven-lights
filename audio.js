@@ -337,5 +337,9 @@ const music=(()=>{
     button.setAttribute('aria-label',enabled?'Выключить звуки':'Включить звуки');
     effect('hints')
   };
-  return {enter,effect,memory,fadeMemory,birthday,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
+  function duckHall(talking){
+    if(ctx&&room==='hall'&&!birthdayBus)
+      buses.hall.gain.setTargetAtTime(talking?.32:1,ctx.currentTime,talking?.06:.28)
+  }
+  return {duckHall,enter,effect,memory,fadeMemory,birthday,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
 })();

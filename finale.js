@@ -39,23 +39,57 @@ const finale=(()=>{
     ['smith','Мастер искр','Пусть глаза горят ярче моего горна!',25],
     ['plush','Плюшевая ящерка с бантом',null,86],
     ['mage','Звездочётка','Загадывай желание! Я придержу звезду.',135],
-    ['cat',wizardName,'С днём рождения, Саша! Мур-р-р!',166],
-    ['hero','Саша','За нашу партию!',225],
+    ['cat',wizardName,'Саша, за твой смех! А я, если что, не смеялся. Я мурлыкал.',166],
+    ['hero','Саша','За нашу партию! И за то, что сундук всё-таки не мимик!',225],
     ['sailor','Штурман','Все кружки на абордаж! За Сашу!',266],
-    ['vespera','Веспера','За Сашу! И за право никому не объяснять, почему завтра у тебя выходной.',315],
-    ['goblin',goblin.name,'Саша, счастья тебе по полной цене! А игры пусть будут со скидкой в девяносто процентов!',360]
+    ['vespera','Веспера','Саша, за твой амулет. Если кто-то не поймёт слова «нет», пришли его ко мне.',315],
+    ['goblin',goblin.name,'Саша! Свиток не потеряла? Там игра! Я бы сам забрал, да читать не умею!',360]
   ];
   const order=[3,5,0,2,6,7,4];
   let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
+  // The other three seats still use their original browser voices.
+  const recordings=new Map();
+  let currentClip=null;
+  function preloadVoices(){
+    if(recordings.size)return;
+    for(const id of ['cat','goblin','vespera','hero','all']){
+      const clip=new Audio('voices/'+id+'.mp3');
+      clip.preload='auto';
+      clip.onended=clip.onerror=()=>{
+        if(currentClip===clip){
+          currentClip=null;
+          music.duckHall(false);
+          next=Math.max(next,elapsed+.45)
+        }
+      };
+      recordings.set(id,clip)
+    }
+  }
   const synthesis=window.speechSynthesis;
   synthesis?.getVoices();
   function silence(){
+    if(currentClip){
+      currentClip.pause();
+      currentClip=null;
+      music.duckHall(false)
+    }
     if(utterance)synthesis.cancel();
     utterance=null
   }
-  function speak(text,i){
+  function speak(id,text,i){
     silence();
-    if(!music.audible()||!synthesis)return;
+    if(!music.audible())return;
+    const clip=recordings.get(id);
+    if(clip&&!clip.error){
+      currentClip=clip;
+      clip.currentTime=0;
+      music.duckHall(true);
+      clip.play().catch(()=>{
+        if(currentClip===clip&&clip.paused)silence()
+      });
+      return
+    }
+    if(!synthesis)return;
     const voices=synthesis.getVoices().filter(v=>v.localService&&/^ru/i.test(v.lang));
     if(!voices.length)return;
     utterance=new SpeechSynthesisUtterance(text);
@@ -73,7 +107,9 @@ const finale=(()=>{
     byId('line').textContent=line;
     document.querySelector('.speech').hidden=false;
     position();
-    speak(line,index);
+    speak(id,line,index);
+    const length=recordings.get(id)?.duration;
+    next=elapsed+Math.max(4.5,Number.isFinite(length)?length+.55:0);
     if(id==='all')music.reward();
     else music.effect(id==='cat'?'purr':'sailor');
   }
@@ -95,6 +131,7 @@ const finale=(()=>{
   }
   function start(){
     document.body.dataset.room='hall';
+    preloadVoices();
     music.enter('hall');
     scene.classList.add('feast');
     scene.append(fireLayer);
@@ -117,7 +154,7 @@ const finale=(()=>{
         }
         if(waiting)endWish();
         toast(i);
-        next=elapsed+4.8
+        next=Math.max(next,elapsed+4.8)
       };
       layer.append(seat)
     });
@@ -290,10 +327,9 @@ const finale=(()=>{
       }
     }else if(byId('modal').open)return;
     elapsed+=dt;
-    if(!waiting&&wishAge===null&&playing&&elapsed>=next){
+    if(!waiting&&wishAge===null&&playing&&elapsed>=next&&(!currentClip||elapsed>next+3)){
       if(cursor<order.length){
         toast(order[cursor++]);
-        next=elapsed+4.5;
       }else{
         toast(-1);
         playing=false

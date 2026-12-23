@@ -218,8 +218,9 @@
  ]}
  $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У очага еле теплится огонь.',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'В мансарде до сих пор горит свет.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
  const credits=node('details');
- credits.append(node('summary','Фоновые записи'));
+ credits.append(node('summary','Озвучка и фоновые записи'));
  for(const [text,url] of [
+  ['Голоса тостов · Silero v4_ru · CC BY-NC','https://github.com/snakers4/silero-models'],
   ['Restaurant ambience · stephan · Public domain','https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg'],
   ['NausetBeach · Groov3','https://commons.wikimedia.org/wiki/File:NausetBeach.ogg'],
   ['Запись прибоя и её обработка · CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/']
@@ -228,7 +229,7 @@
   link.href=url;link.target='_blank';link.rel='noopener noreferrer';
   credits.append(link,node('br'));
  }
- credits.append(node('small','Фрагменты записей обработаны и зациклены.'));
+ credits.append(node('small','Голоса обработаны и сведены для игры. Фоновые записи зациклены.'));
  c.append(credits);
  $('dismiss').hidden=false;openModal()};
  function visit(id,from){
