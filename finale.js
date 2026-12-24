@@ -164,7 +164,7 @@ const finale=(()=>{
   }
   function position(){
     const bubble=document.querySelector('.speech');
-    const x=(active===-2?389:seats[active]?.[3]??200)*scene.clientWidth/400;
+    const x=(active===-2?336:seats[active]?.[3]??200)*scene.clientWidth/400;
     const half=bubble.offsetWidth/2;
     const center=Math.max(half+4,Math.min(scene.clientWidth-half-4,x));
     bubble.style.left=center+'px';
@@ -218,7 +218,7 @@ const finale=(()=>{
     if(guardName){
       const guard=document.createElement('button');
       guard.className='spot seat';
-      guard.style.cssText='left:97%;top:69%;width:5%;height:13%';
+      guard.style.cssText='left:84%;top:65%;width:5%;height:11%';
       guard.setAttribute('aria-label','Стражник · '+guardName);
       guard.onclick=guardToast;layer.append(guard)
     }
@@ -418,7 +418,10 @@ const finale=(()=>{
     }else{
       lights.clearRect(0,0,800,400)
     }
-    if(guardName)mechanic.machine(g,389,143,t);
+    if(guardName){
+      g.fillStyle='#170f1d99';g.fillRect(327,134,18,2);
+      mechanic.machine(g,336,135,t)
+    }
     for(const [i,[id,,,x]] of seats.entries()){
       if(id==='plush'){
         const age=elapsed-squeezed;

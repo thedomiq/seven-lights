@@ -485,7 +485,7 @@
  const pages={hall:[190,106],dock:[126,170],loft:[337,157]};
  function objects(){
   const local=rooms[s.room].filter(o=>s.gifts.length===7?!guestIds.has(o.id):(o.id!=='goblin'||!s.gifts.includes(3))&&(o.id!=='kobold'||!s.gifts.includes(1)));
-  if(s.room==='hall'&&s.guard)local.push(spot('guard',s.guard,378,153,23,23));
+  if(s.room==='hall'&&s.guard)local.push(spot('guard',s.guard,340,136,22,23));
   if(s.jobs.includes(5)&&!s.gifts.includes(5)&&!s.memory.parts.includes(s.room)){
    local.push({hall:spot('ember','Холодный блик',41,114,24,24),dock:spot('ripple','Лишняя звезда',111,112,29,25),loft:spot('shade','Три тени',92,110,27,30)}[s.room])
   }
@@ -497,7 +497,7 @@
   return [...local,spot('page','Листок с анекдотом',...pages[s.room],24,24)]
  }
  const approaches={
-  kobold:[293,191],smith:[118,157],guard:[349,156],cat:[183,168],sailor:[118,153],
+  kobold:[293,191],smith:[118,157],guard:[316,153],cat:[183,168],sailor:[118,153],
   vespera:[142,156],mage:[191,157],scope:[294,154],sky:[188,158],up:[315,149]
  };
  function go(x,y,cb){
@@ -614,7 +614,7 @@
   if(!has(4)&&has(0)&&has(2))return 'С верхнего этажа на стол упала крошечная звезда. Мурций смахнул её лапой.';
   if(!has(6)&&s.gifts.length)return 'Кот в шляпе спал на раскрытой книге. Время от времени его усы подозрительно подрагивали.';
   if(!has(2)&&s.gifts.length)return 'За стойкой моряк тихонько спорил с картой. Судя по его лицу, карта побеждала.';
-  if(!has(0)&&s.gifts.length)return 'У камина что-то звякнуло. Мимо Саши проскакала пружинка.';
+  if(!has(0)&&s.gifts.length)return 'У камина что-то звякнуло. По полу покатилась шестерёнка.';
   if(s.jobs.length)return 'От двери донеслось очень вежливое механическое покашливание.';
   return 'Стоило Саше войти, как в таверне разом стихли разговоры. Кто-то у камина слишком громко засвистел.';
  }

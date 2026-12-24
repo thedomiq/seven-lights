@@ -33,7 +33,7 @@ const actors=(()=>{
  hats.bard=['  gg           ','   gg kkkkk    ','    ggcccllk   ','   kcgccccccl  ','  kggggggggggk ',' kccccccccccclk'];
  hats.druid=[' k   k   k   k ',' kk  k   k  kk ','  kkkk   kkkk  ','    kkkkkkk    ','  kcllcccllck  ','  klglglglglk  '];
  hats.knight=['      ggg      ','     ggg       ','    kclllck    ','   kcllllcck   ','  kccccccccck  ','  kgggggggggk  '];
- function draw(g,id,x,y,t,walk,dir,sip=0,falling=false){
+ function draw(g,id,x,y,t,walk,dir,sip=0,falling=false,boost=false){
   const [c,l,h,d]=palettes[id];
   const colors={k:'#211828',d,h,c,l,f:'#ffcf98',s:'#ec9a71',t:'#ad5247',b:'#43273a',g:'#fac65e'};
   const size=2;
@@ -59,8 +59,10 @@ const actors=(()=>{
   for(const sign of [-1,1])paint(['kbbk ','kggk ','kbbkk','kkkkk'],-2+sign*(3+step),-4-(step*sign>0?1:0));
   if(sailor)g.translate(0,-Math.round(sip));
   else g.translate(0,walk?-Math.round(Math.abs(step)*.45):Math.floor(Math.sin(t*2+x)*.58));
+  if(boost)mechanic.jet(g,t,walk);
   if(id==='hero')paint([' kddk','khhdk','khdkk','kddk ','kgk  ','khk  ',' k   '],-9-Math.abs(step),-22+Math.sign(step));
   paint(body,-7,-25);paint(hats[id],-7,-25-Math.max(0,hats[id].length-5));
+  if(boost)mechanic.straps(g);
   if(blink){
     g.fillStyle=colors.s;
     g.fillRect(-2,-18,1,1);

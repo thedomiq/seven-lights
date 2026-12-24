@@ -81,34 +81,47 @@ const mechanic=(()=>{
   pixels(g,-2,-9,['mk km','wm mm',' mmm ','  m  ','  m  ','  m  ','  m  ','  m  ',' sss ',' spp ']);
   g.restore();
   if(party){r(7,-14,5,6,rust);r(7,-14,5,1,light);r(7,-10,5,1,brass)}
-  if(bench){
-   for(const dx of [-10,9]){r(dx,-6,3,7,ink);r(dx+1,-6,1,6,rust)}
-   r(-12,-7,26,4,ink);r(-12,-7,26,1,light);r(-11,-6,24,2,rust);
-   r(-10,-8,8,2,'#6faeaa');r(-9,-8,6,1,'#eee0ab');
-   gear(g,7,-8,3,t,'#b36333');gear(g,1,-7,2,-t,'#60717a');
-   r(-9,-5,9,3,'#da9a53');r(-8,-4,7,1,ink);r(-7,-5,1,2,'#aa382a');
-   if(hit&&Math.sin(p*9)>.75){
-    r(9,-12,1,1,light);r(11,-11,1,1,light)
-   }
-   if(p>3&&p<4.4){
-    const u=(p-3)/1.4;
-    for(let i=0;i<5;i++)r(7+7*u+i%2,-9-15*Math.sin(u*Math.PI)-i,2,1,i%2?'#839eb1':'#fff3b1')
-   }
-  }
   g.restore()
  }
- function jet(g,h,t){
-  g.save();g.translate(Math.round(h.x)-h.dir*14,Math.round(h.y)-16);g.scale(.52,.52);
-  g.translate(-16,-16);fan(g,t);
-  if(h.walk&&t)for(let i=0;i<16;i++){
-   const u=(i/16+t*2)%1;
-   g.globalAlpha=1-u;
-   paint(g)(13-h.dir*(8+55*u),16+Math.sin(4*i+t*8)*u*13,4,3,i%4?blue:light)
+ // Draw inside the hero's mirrored, bobbing torso transform, behind hair and arms.
+ function jet(g,t,walk){
+  g.save();g.scale(.5,.5);g.translate(3,-1);
+  const r=paint(g),spin=t*(walk?17:4);
+  if(walk&&t){
+   for(let j=0;j<20;j++){
+    const u=(j/20+t*3)%1;
+    g.globalAlpha=(1-u)*.85;
+    r(-24-27*u,-16+Math.sin(j*7+t*10)*(2+u*5)+u*4,2+j%3,1+j%2,j%5?blue:light)
+   }
+   g.globalAlpha=1;
+   r(-29,-18,7,4,'#38c8e2');r(-31,-17,9,2,'#d7fff1')
   }
+  // Twin brass pressure vessels and a dark leather mounting plate.
+  r(-19,-29,14,20,ink);r(-16,-31,9,2,ink);r(-15,-30,6,2,brass);
+  r(-18,-28,11,17,'#7c3d31');r(-16,-28,2,16,'#d88132');
+  for(const y of [-27,-13]){r(-20,y,12,3,ink);r(-19,y,11,2,brass);r(-18,y,6,1,light)}
+  r(-26,-20,7,8,ink);r(-25,-19,4,6,'#6e6472');r(-25,-19,1,6,light);
+  r(-26,-18,1,4,blue);r(-22,-18,2,4,'#317c88');
+  for(const [d,c] of [[7,ink],[6,'#b95624'],[5,light],[4,'#164654']]){
+   for(let j=-d;j<=d;j++){
+    const k=Math.round(Math.sqrt(d*d-j*j));
+    r(-17-k,-19+j,k*2+1,1,c)
+   }
+  }
+  for(let i=0;i<5;i++)for(let d=1;d<=3;d++){
+   const a=spin+i*1.257+d*.21;
+   r(-17+d*Math.cos(a),-20+d*Math.sin(a),1,2,d===3?blue:'#31afb5')
+  }
+  r(-18,-20,3,3,brass);r(-18,-20,2,1,light);
   g.restore()
+ }
+ function straps(g){
+  pixels(g,-5,-14,[' bc     cb',' by     yb',' kb     bk','  b     b','  y     y']);
+  const r=paint(g);
+  r(-3,-11,6,1,'#774233');r(-1,-11,2,1,light)
  }
  const parts=[
-  ['Пружина','Держит завод ровно одну смену. Подходит для сухого корпуса.'],
+  ['Аккумулятор','Три светящихся деления. Одного заряда хватит на целую смену.'],
   ['Котёл','Требует воды. На крышке следы чайных листьев.'],
   ['Зелье','Красное. Тикает. Мастер просил его не трогать.'],
   ['Свисток','Слышно за три деревни. Словарный запас в одну ноту.'],
@@ -123,8 +136,10 @@ const mechanic=(()=>{
   const g=c.getContext('2d'),r=paint(g);
   if(i===8)fan(g,0);
   if(i===7){gear(g,12,17,9,0);gear(g,24,9,5,.3,blue)}
-  if(i===0)for(let j=0;j<5;j++){
-   r(8,6+4*j,16,3,'#8594a9');r(9,6+4*j,14,1,'#fff7d5');r(21,7+4*j,3,4,'#586182')
+  if(i===0){
+   r(12,2,8,4,brass);r(7,5,18,24,ink);r(9,7,14,20,'#19515b');
+   for(const y of [6,25]){r(8,y,16,3,brass);r(9,y,13,1,light)}
+   for(const y of [10,15,20]){r(11,y,10,4,'#36aca5');r(12,y,8,2,blue);r(12,y,2,2,'#fffada')}
   }
   if(i===1||i===2){
    r(12,4,8,10,brass);r(10,4,12,3,light);r(6,12,20,15,ink);
@@ -192,7 +207,7 @@ const mechanic=(()=>{
    area.replaceChildren(box);area.parentElement.scrollTop=0;
    let test=null,start=0;
    const picks=w.parts;
-   const labels=['Завод','Голос','Привод'],clues=['Без воды и огня','Произносит слова вежливо','Ноги остаются на месте'];
+   const labels=['Питание','Голос','Привод'],clues=['Три деления заряда','Произносит слова вежливо','Ноги остаются на месте'];
    function render(){
     slots.replaceChildren();
     picks.forEach((v,j)=>{
@@ -314,5 +329,5 @@ const mechanic=(()=>{
    ['У тебя из рюкзака идёт дым.',()=>{music.effect('steam');say('Так я и думал.',[['А ты кто такой?',story],['Заглянуть в ранец',pack,'action']],'Гном стучит ключом по ранцу. Дыма становится вдвое больше.')}],later
   ])
  }
- return {master,machine,jet,fan,talk}
+ return {master,machine,jet,straps,fan,talk}
 })();

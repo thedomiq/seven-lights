@@ -177,6 +177,57 @@ function tavernArt(g, rect, polygon) {
     }
   }
 
+  function workbench(x,y,t){
+    const desk=y-10,p=t%8;
+    mechanic.master(g,x,y,t);
+    table(x,desk,66);
+    // The guest-facing side shows the solid apron and its iron leg brackets.
+    rect(x-28,desk+7,56,7,ink);
+    rect(x-27,desk+8,54,5,oak);
+    rect(x-27,desk+8,54,1,'#532532');
+    rect(x-27,desk+12,54,1,'#aa5633');
+    for(const [offset,row,length] of [[-19,9,8],[-14,11,12],[-4,10,9],[7,9,12],[12,11,5]]){
+      rect(x+offset,desk+row,length,1,'#5d2925')
+    }
+    for(const side of [-1,1]){
+      const leg=x+side*24;
+      rect(leg-3,desk+7,6,10,ink);
+      rect(leg-2,desk+7,4,9,'#51404a');
+      rect(leg-2,desk+7,4,1,'#ae9290');
+      for(const row of [9,14])rect(leg-1,desk+row,2,1,brass)
+    }
+    // Rolled blueprint, oil bottle, vise and interlocking wheels.
+    const paper=x-19;
+    rect(paper,desk-5,20,10,ink);rect(paper,desk-5,19,9,'#276071');
+    for(let i=0;i<3;i++)rect(paper+3,desk-4+i*3,5+i,1,'#9bdbca');
+    rect(paper+12,desk-3,5,5,'#9bdbca');rect(paper+13,desk-2,3,3,'#276071');
+    for(const a of [paper,paper+18]){
+      rect(a-1,desk-6,3,11,oak);rect(a,desk-6,2,10,'#edbb75');rect(a,desk-6,1,10,'#ffe7b0')
+    }
+    rect(x-26,desk-8,6,9,ink);rect(x-25,desk-7,4,7,'#548782');
+    rect(x-24,desk-11,2,4,brass);rect(x-25,desk-6,1,3,'#afffe0');
+    rect(x+18,desk-3,10,10,ink);rect(x+19,desk-3,8,8,'#68525a');
+    rect(x+19,desk-4,9,2,'#cdc2b0');rect(x+21,desk+2,4,2,brass);
+    rect(x+23,desk+3,1,8,'#bcaaa0');rect(x+22,desk+10,3,2,ink);
+    for(const [cx,cy,d,speed] of [[11,-4,6,1],[4,1,4,-1.5]]){
+      const a=x+cx,b=desk+cy;
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI/4+t*speed;
+        rect(a+Math.round(Math.cos(angle)*d)-1,b+Math.round(Math.sin(angle)*d)-1,2,2,brass)
+      }
+      for(const [radius,color] of [[d,ink],[d-1,'#efaa46'],[d-2,'#a24e22'],[2,ink],[1,'#ffe6a1']]){
+        g.fillStyle=color;g.beginPath();g.arc(a,b,radius,0,Math.PI*2);g.fill()
+      }
+    }
+    if(p>1&&p<3.2&&Math.sin(p*9)>.75){
+      rect(x+17,desk-13,1,2,'#fff8ae');rect(x+21,desk-11,2,1,brass)
+    }
+    if(p>3&&p<4.4){
+      const u=(p-3)/1.4;
+      for(let i=0;i<5;i++)rect(x+15+14*u+i%2,desk-8-26*Math.sin(u*Math.PI)-i*2,4,2,i%2?'#839eb1':'#fff3b1')
+    }
+  }
+
   function astronomer(x,y,t,solved){
     actors(g,'mage',x,y,t,false,1);
     const cx=x+25,cy=y-34+Math.round(Math.sin(t*2)*2);
@@ -188,5 +239,5 @@ function tavernArt(g, rect, polygon) {
     rect(cx-2,cy-2,5,5,solved?'#ffcd71':'#92e2fc');
     rect(cx-1,cy-1,2,2,'#ffffff');
   }
-  return {rug,table,mug,candle,manuscript,counter,astronomer};
+  return {rug,table,mug,candle,manuscript,counter,workbench,astronomer};
 }
