@@ -179,7 +179,7 @@ const WorldArt=(()=>{
     const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,raccoon:4,sailor:2}[a.id];
     if(!s.gifts.includes(index)){
      const y=a.y-(a.id==='raccoon'?63:a.id==='sailor'?43:a.id==='cat'?56:60)+Math.round(Math.sin(t*3));
-     const x=a.id==='cat'?a.x-21:a.x;
+     const x=a.x;
      g.fillStyle='#422731';g.beginPath();g.arc(x,y,5,0,7);g.fill();
      r(x-1,y-3,2,4,'#ffda78');r(x-1,y+2,2,1,'#ffda78')
     }

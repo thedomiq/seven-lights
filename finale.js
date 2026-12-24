@@ -254,6 +254,90 @@ const finale=(()=>{
     }
   }
 
+  // The feast has its own windows and lighting in 800 × 400 artwork coordinates.
+  const panes=new Path2D();
+  for(const points of [
+    [[150,39],[158,16],[169,24],[169,39]],
+    [[160,14],[170,7],[170,21]],
+    [[150,42],[169,42],[169,53],[159,48],[150,54]],
+    [[182,7],[197,13],[207,24],[213,40],[182,40]],
+    [[182,43],[212,43],[212,55],[198,47],[187,55],[182,54]],
+    [[681,32],[689,19],[697,13],[697,47],[681,55]],
+    [[702,13],[712,20],[718,32],[718,39],[702,48]]
+  ]){
+    panes.moveTo(...points[0]);for(const pt of points.slice(1))panes.lineTo(...pt);
+    panes.closePath()
+  }
+  const bulbs=[];
+  // Each wire sags between its two bows.
+  for(const [x,y,end,bottom,sag,count] of [
+    [123,80,224,79,21,13],[253,72,372,62,29,14],
+    [399,63,466,62,31,9],[660,66,748,80,21,11],
+    [238,1,315,1,20,10],[421,0,490,0,11,9],[608,0,687,0,14,10]
+  ]){
+    for(let i=1;i<count;i++){
+      const u=i/count;
+      bulbs.push([Math.round(x+u*(end-x)),Math.round(y+u*(bottom-y)+4*u*(1-u)*sag)])
+    }
+  }
+  const lamps=[[108,126],[130,128],[184,153],[282,145],[378,151],[489,26],[506,156],[700,173],[784,173]];
+  const tapers=[[52,117],[58,121],[67,124],[345,46],[351,53],[210,182],[405,194]];
+  function banquet(g,t,dim){
+    g.save();
+    g.scale(.5,.52);
+    g.save();g.clip(panes);
+    for(const [x,y] of [[145,25],[676,29]]){
+      for(let i=0;i<18;i++){
+        g.fillStyle='rgba(200,250,255,'+(.45+.44*Math.sin(t*2.7+i*19))+')';
+        g.fillRect(x+(i*31)%70,11+i*17%39,2,2)
+      }
+      for(let i=0;i<2;i++){
+        const left=x-42+Math.floor((t*(6+i*2)+i*65)%120);
+        for(let j=0;j<20;j++){
+          g.fillStyle='rgba(152,206,255,'+(.26*Math.sin(j*Math.PI/20))+')';
+          g.fillRect(left+j*2,y+12*i+Math.round(Math.sin(j*.5+i)*2),2,3+j%3)
+        }
+      }
+    }
+    const burst=t%5, right=burst>=2.5;
+    const age=burst%2.5, x=right?705:165,y=right?31:26;
+    if(age<1.6){
+      const radius=27*(1-Math.exp(-age*2));
+      halo(g,x,y,32,.48*(1-age/1.6));
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8;
+        g.fillStyle=right?'#85ffef':'#ffce87';
+        for(let j=0;j<3;j++){
+          g.globalAlpha=(1-age/1.6)*(1-j*.3);
+          const d=radius*(1-j*.12-(i%2)*.22);
+          g.fillRect(Math.round(x+d*Math.cos(a)),Math.round(y+d*Math.sin(a)+age*age*6),2,2)
+        }
+      }
+    }
+    g.restore();
+    if(!dim){
+      bulbs.forEach(([x,y],i)=>{
+        const wave=Math.pow(.5+.5*Math.cos(t*3.6-i*.54),4);
+        halo(g,x,y,6+wave*11,.17+.56*wave);
+        g.fillStyle=wave>.4?'#fffbd1':'#ffb434';
+        g.fillRect(x-1,y-1,2+Math.round(wave*2),3);
+        if(wave>.88){g.fillRect(x-4,y,9,1);g.fillRect(x,y-4,1,9)}
+      });
+      for(const [x,y] of lamps){
+        const f=.5+.3*Math.sin(t*5+x)+.2*Math.sin(t*9+y);
+        halo(g,x,y,18+17*f,.18+.44*f);
+        g.fillStyle='rgba(255,244,154,'+(.3+.65*f)+')';
+        g.fillRect(x-2,y-2-3*f,4,6+3*f)
+      }
+      for(const [x,y] of tapers){
+        const f=Math.sin(t*7+x)+Math.cos(t*11+y);
+        halo(g,x,y,14+3*f,.36+.13*f);
+        flame(g,x,y,6+Math.round(f*1.5),1.5,2*Math.sin(t*4+x))
+      }
+    }
+    g.restore()
+  }
+
   function drawHearth(g,t){
     g.save();
     g.scale(.5,.52);
@@ -401,6 +485,7 @@ const finale=(()=>{
     const t=reduced?0:elapsed;
     const g=byId('art').getContext('2d');
     g.clearRect(0,0,400,208);
+    if(!reduced)banquet(g,t,wishAge!==null);
     if(wishAge!==null){
       lights.clearRect(0,0,800,400);
       smoke(wishAge,reduced)
