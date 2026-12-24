@@ -66,7 +66,7 @@ dialog li{text-align:left;padding:10px 0;border-bottom:1px solid #734c4288}
 .puzzle{display:flex;justify-content:center;gap:6px;margin:20px auto}
 .puzzle.fire button{font:28px var(--book);flex:1;padding:14px 0}
 .puzzle button.lit{background:#f4bd6f;color:#3e221d;box-shadow:0 0 15px #fd962b66}
-.cargo{flex-wrap:wrap}.cargo div{width:46%;border:1px solid #81735b;padding:10px;border-radius:8px;color:#ffcf80}.cargo div button{display:block;margin:6px auto;width:100%}.cargo button:disabled{opacity:.64;cursor:default}
+
 #content>button{margin:4px;font-size:14px}.take:hover{color:#322a22}
 @media(max-width:680px){.speech{font-size:11px;padding:4px 7px;max-width:65%}.speech b{font-size:11px}.brand{gap:4px}.tools button{padding:6px}.viewport{overflow:hidden}}
 .paper{white-space:pre-line;text-align:left;background:#f8dfaf;color:#422c29;padding:16px;border:3px double #b98955;border-radius:4px;font:18px/1.4 var(--book)}
@@ -175,6 +175,7 @@ dialog li{text-align:left;padding:10px 0;border-bottom:1px solid #734c4288}
 }
 [data-kind=talk] .caption{bottom:110%}
 [data-object=sky] .caption{bottom:59%}
+[data-object=ship] .caption{bottom:68%}
 @media(max-width:680px){
   .spot .caption{padding:5px 0}
   .caption:after{margin:0 auto}
@@ -471,3 +472,23 @@ nav button,.lines button,#tip,.speech span,#counter,dialog p{font-weight:500}
 @media(max-width:440px){
   nav:has(#replay:not([hidden])){max-width:290px}
 }
+/* The bard's soundboard and the enchanted glass. */
+.ballad,.bulks{background:radial-gradient(ellipse at 50% 30%,#92503855,transparent 58%)}
+.ballad canvas,.bulks canvas{display:block;width:104px;margin:6px auto;filter:drop-shadow(0 6px 6px #160918aa)}
+.bulks canvas{width:136px}
+.ballad p,.bulks p{margin:12px auto;min-height:2.9em;font-size:17px}
+.ballad button,.bulks button{margin:3px}
+.ballad [hidden]{display:none}
+.score,.percentile,.strings{display:flex;justify-content:center;align-items:center}
+.score{gap:6px;margin:12px 0}
+.score span{width:46px;line-height:32px;border-bottom:2px solid #936641;color:#ffdea4}
+.score .hit{color:#b4ffdb;border-color:#76d5ae}
+.strings{padding:9px 5px;background:repeating-linear-gradient(#46212c55 0 2px,transparent 2px 6px),linear-gradient(90deg,#351821,#894328,#351821);border-block:3px double #b97c42}
+.strings button{position:relative;flex:1;min-width:0;padding:52px 0 4px;color:var(--wire);background:#241623b3;border-color:#916249}
+.strings button:before{content:'';position:absolute;inset:0 auto auto 50%;height:46px;width:2px;background:currentColor;box-shadow:1px 0 #211323}
+.strings button:after{content:'';position:absolute;top:17px;width:10px;height:10px;background:currentColor;transform:rotate(45deg)}
+.strings button:is(:active,.sounding){box-shadow:0 0 11px var(--wire);background:#734030;color:#fff4af}
+.percentile{gap:12px}
+.percentile b{width:64px;line-height:66px;font:700 29px/66px var(--book);color:#fff3ca;clip-path:polygon(50% 0,98% 30%,89% 75%,50% 100%,11% 75%,2% 30%);background:conic-gradient(from 64deg,#94402e,#ab4936 23%,#67233b 23% 42%,#9f3f42 42% 65%,#dc7738 65% 82%,#a44725 82%);text-shadow:1px 2px #310e21}
+.bulks .odds{font-size:15px;min-height:0;color:var(--gold)}
+@media(max-height:700px){.ballad canvas,.bulks canvas{width:78px}.ballad h2,.bulks h2{margin:5px}}

@@ -125,11 +125,30 @@ const WorldArt=(()=>{
   }
   g.restore()
  }
+ function answerBell(age){
+  if(!(age>=0&&age<4.2))return;
+  g.save();
+  for(const x of [369,381,387,393]){
+   const pulse=Math.max(0,Math.sin((age-(x-369)*.014)*5));
+   if(age<1.6)moonlight.gleam(g,x,75,12,'rgba(255,182,61,'+pulse*.8+')')
+  }
+  for(let i=0;i<5;i++){
+   const u=age-.14*i;
+   if(u<0)continue;
+   g.globalAlpha=Math.min(1,u*7,Math.max(0,3.8-u));
+   const x=347+i*6-Math.round(44*u),y=38+i*5-Math.round(12*u+4*Math.sin(u*3+i));
+   const wing=Math.round(3*Math.sin(u*11+i));
+   r(x-1,y,4,1,'#daefff');
+   for(const d of [-1,1])for(let j=1;j<=4;j++)r(x+d*(j+1),y+Math.round(j*wing/4),1,1,j===4?'#5c8bb7':'#efffff')
+  }
+  g.restore()
+ }
  function draw(room,objects,hero,t,s,mark,catAwake,escape){
   g.clearRect(0,0,400,208);
   const celebrating=s.gifts.length===7;
   atmosphere(g,room,t);
   if(celebrating)celebration.draw(g,room,t);
+  if(room==='dock'&&t)answerBell(t-hero.shipBell);
   if(room==='hall'){
    decor.rug();
    g.save();g.globalCompositeOperation='lighter';
@@ -160,7 +179,7 @@ const WorldArt=(()=>{
    r(331,135,18,2,'#170f1d99');
    mechanic.machine(g,340,136,t,true,t-(hero.greeted??-Infinity))
   }
-  const cast=objects.filter(o=>['kobold','vespera','smith','raccoon','sailor','cat','goblin'].includes(o.id));
+  const cast=objects.filter(o=>['kobold','vespera','smith','raccoon','bard','cat','goblin'].includes(o.id));
   for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
    if(a===hero&&hero.fall)actors.stumble(g,a.x,a.y,hero.dir,hero.fall);
    else if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t,a);
@@ -174,11 +193,11 @@ const WorldArt=(()=>{
     if(a.id==='goblin')goblin.draw(g,a.x,a.y,t,0,false,a.pose);
     if(a.id==='cat')decor.manuscript(a.x,a.y,t,cat,s.gifts.includes(6),catAwake,hero.x);
     if(a.id==='smith')decor.repair(a.x,a.y,t,!!s.guard);
-    if(a.id==='sailor')decor.counter(a.x,a.y,t);
+    if(a.id==='bard')decor.counter(a.x,a.y,t);
     if(a.id==='raccoon')paketych.draw(g,a.x,a.y,t);
-    const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,raccoon:4,sailor:2}[a.id];
+    const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,raccoon:4,bard:2}[a.id];
     if(!s.gifts.includes(index)){
-     const y=a.y-(a.id==='raccoon'?63:a.id==='sailor'?43:a.id==='cat'?56:60)+Math.round(Math.sin(t*3));
+     const y=a.y-(a.id==='raccoon'?63:a.id==='bard'?43:a.id==='cat'?56:60)+Math.round(Math.sin(t*3));
      const x=a.x;
      g.fillStyle='#422731';g.beginPath();g.arc(x,y,5,0,7);g.fill();
      r(x-1,y-3,2,4,'#ffda78');r(x-1,y+2,2,1,'#ffda78')

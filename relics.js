@@ -90,21 +90,6 @@ const relics=(()=>{
   }
   gem(24,24,10,metal);gem(24,24,7,violet);glint(22,21);r(23,25,2,4,ink)
  }
- function compass(g){
-  const {r,line,disc,poly,stud,glint}=tools(g);
-  disc(24,7,6,amber);disc(24,7,4,sun);disc(24,7,3,ink);
-  for(const [d,c] of [[19,bronze],[18,gold],[17,sun],[16,amber],[15,shadow],[14,'#146472'],[12,'#173955']])disc(24,26,d,c);
-  for(let i=0;i<24;i++){
-   const a=i*Math.PI/12,x=Math.sin(a),y=Math.cos(a);
-   line(24+x*13,26+y*13,24+x*(i%3?12:9),26+y*(i%3?12:9),i%3?'#5eacaa':sun)
-  }
-  for(const s of [-1,1]){
-   poly(s<0?'#ff5256':'#b8e4de',24+6*s,26+13*s,20,28,28,24);
-   poly(s<0?'#a7233f':'#418796',24+6*s,26+13*s,24,26,28,24);
-   stud(24+s*17,26)
-  }
-  disc(24,26,4,shadow);disc(24,26,2,gold);r(23,25,2,1,white);glint(12,13,3)
- }
  function scroll(g){
   const {r,disc,poly,line,gem,glint}=tools(g);
   r(10,9,28,30,'#b85d36');r(11,10,24,28,'#ffd181');r(13,11,20,25,'#ffebaf');
@@ -170,7 +155,7 @@ const relics=(()=>{
   poly('#d7965a',33,42,41,34,41,42);poly(white,33,41,33,34,40,34);
   r(10,40,15,1,gold)
  }
- const drawers=[turbine,coffer,compass,scroll,null,amulet,book];
+ const drawers=[turbine,coffer,(g,t)=>bard.glass(g,t),scroll,null,amulet,book];
  function icon(i,t=0){
   if(i===4)return paketych.icon();
   const c=document.createElement('canvas');c.width=c.height=48;

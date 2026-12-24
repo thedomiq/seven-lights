@@ -341,6 +341,18 @@ const music=(()=>{
   };
   function effect(id,i=0,remaining=0){
     if(!ctx||!enabled||document.hidden)return;
+    if(id==='bubble'||id==='pluck'||id==='bard'){
+      const f=pitch([57,60,64,67][i]);
+      if(id==='bubble'){
+        tone(f*.56,.135,.17,0,f*1.14,master,.045);
+        tone(f,.54,.12,.06,f);
+        rustle(1400,.09,.055,0,master,.012)
+      }else{
+        [1,2,3,4,5].forEach((n,j)=>tone(f*n,1.9/(1+j*.35),.13/(1+j*1.6),0,f*n*.998,master,.004));
+        rustle(2600,.065,.09,0,master,.003)
+      }
+      return
+    }
     if(Object.hasOwn(calls,id)){
       const notes=calls[id][id==='guard'?guardTurn++%2:0];
       play('latch',.12,0,1.55);
@@ -371,7 +383,7 @@ const music=(()=>{
       case 'bag':play('bag',.47,0,1.15);play('gold',.17,0,.93,.14);return;
       case 'dice':if(i===0)play('dice',.74,0,.85+Math.random()*.18);return;
       case 'fire':{const amp=play('fire',.32,-.57,1.12,0,buses.hall);amp.gain.setTargetAtTime(0,ctx.currentTime+.35,.36);return}
-      case 'boat':play('creak',.29,.35,1.12);return;
+
       case 'clink':case 'sailor':play('clink',.39,0,id==='clink'?1.22:.94);return;
       case 'chest':play('latch',.48);play('chest',.41,0,.91,.2);play('clink',.33,0,1.1,.42);return;
       case 'sip':play('pop',.44);play('sip',.38,0,1.18,.16);return;
@@ -435,11 +447,10 @@ const music=(()=>{
       case 'page':case 'chart':case 'journal':
         rustle(1600,.31,.16,0,master,.07);rustle(3200,.24,.1,.11,master,.04);break;
       case 'scope':wood();break;
-      case 'boat':
-        for(let j=0;j<4;j++)rustle(900+j*270,.082,.15,j*.07);
-        tone(159,.45,.075,0,81);break;
-      case 'ship':bell(415,.09,0,master,2);bell(415,.067,.41,master,2);break;
-      case 'rune':wood();tone(pitch(52+i*2),.8,.13,.04);break;
+      case 'ship':
+        bell(415,.12,0,master,2);bell(415,.095,.41,master,2);
+        play('creak',.18,.55,.92);play('gull',.31,.45,1.08,.38);
+        play('gull',.17,-.28,.93,1.45);break;
       case 'splash':rustle(535,.89,.28,0,master,.09);rustle(2400,.59,.09,.13);break;
       case 'star':bell(pitch([69,72,76,79,83][i]),.093);break;
       case 'miss':tone(220,.25,.1,0,120);break;

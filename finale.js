@@ -41,15 +41,15 @@ const finale=(()=>{
     ['raccoon',paketych.name,'Саша, с днём рождения! Пусть всё в жизни складывается. А если нет, скомкай и засунь как есть!',132],
     ['cat',wizardName,'Саша, за твой смех! А я, если что, не смеялся. Я мурлыкал. Мур-р-р!',166],
     ['hero','Саша','За нашу партию! И за то, что сундук всё-таки не мимик!',225],
-    ['sailor','Штурман','Все кружки на абордаж! За Сашу!',266],
+    ['bard',bard.name,'Саша, с днём рождения! Аплодисменты… мысленно.',266],
     ['vespera','Веспера','Саша, за твой амулет. Если кто-то не поймёт слова «нет», пришли его ко мне.',315],
     ['goblin',goblin.name,'Саша! Свиток не потеряла? Там игра! Я бы сам забрал, да читать не умею! Хе-хе-хе!',360]
   ];
   const smithKeys=['smith','smith-turbine','smith-story'];
   let saluted=-Infinity,smithTurn=0,guardName,guardAt=Infinity;
   const lines={
-    'sailor-goose':'Саша, попутного ветра! А гуся за штурвал больше не пускай.',
-    'sailor-crew':'За Сашу! За целое зерно! И за то, что лиса сегодня ужинает с нами!',
+    'bard-glass':'За Сашу! Бульк, я тебя прошу, не булькай.',
+    'bard-luck':'Саша, пусть тебе всегда везёт с бросками!',
     'raccoon-blue':'За Сашу! Я бы тебе и синий подарил… Хотя нет. Давай просто обнимемся!',
     'raccoon-cake':'Саша, торт с собой завернуть? Пакет у тебя уже есть. А в нём ещё один.',
     'smith-turbine':'Саша, пусть всё чинится с первого раза! А что не чинится — тому выдадим турбину!',
@@ -67,7 +67,7 @@ const finale=(()=>{
     'hero-plush':'Кто-нибудь видел кобольда? Хочу сказать ему спасибо за ящерку.'
   };
   const variants={
-    sailor:['sailor','sailor-goose','sailor-crew'],
+    bard:['bard','bard-glass','bard-luck'],
     raccoon:['raccoon','raccoon-blue','raccoon-cake'],
     cat:['cat','cat-book','cat-pages'],
     goblin:['goblin','goblin-bag','goblin-sale'],
@@ -144,7 +144,8 @@ const finale=(()=>{
     if(id==='raccoon')music.effect('crinkle');
     else if(id==='all'){music.reward();music.effect('applause')}
     else if(id==='cat'){if(!currentClip)music.effect('purr')}
-    else if(id!=='goblin')music.effect('sailor');
+    else if(id==='bard')music.effect('pluck',0);
+    else if(id!=='goblin')music.effect('clink');
   }
   function guardToast(){
     if(waiting||wishAge!==null)return;
@@ -521,6 +522,7 @@ const finale=(()=>{
       g.clip();
       if(id==='hero'&&fall)actors.stumble(g,x,tableY+14,1,fall,true);
       else if(id==='hero'&&spell?.lizard)kobold.lizard(g,x,tableY,t);
+      else if(id==='bard')bard.draw(g,x,y-14,t);
       else if(id==='raccoon')paketych.draw(g,x,y+2,t,'party');
       else if(id==='smith')mechanic.master(g,x,y,t,'party');
       else if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
@@ -529,7 +531,7 @@ const finale=(()=>{
       else actors(g,id,x,y,t,false,x>200?-1:1);
       g.restore();
       if(id==='hero'&&spell&&!reduced)kobold.motes(g,x,tableY,spell.p);
-      if(!blackout&&speaking&&id!=='smith'&&id!=='cat'&&!(id==='hero'&&spell?.lizard)){
+      if(!blackout&&speaking&&id!=='bard'&&id!=='smith'&&id!=='cat'&&!(id==='hero'&&spell?.lizard)){
         const hand=x+(x>200?12:-16);
         g.fillStyle=id==='goblin'?'#9ba94e':'#ffbc87';g.fillRect(hand,tableY-8-lift,5,8);
         WorldArt.mug(hand+2,tableY-6-lift)

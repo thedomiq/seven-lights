@@ -131,49 +131,8 @@ function tavernArt(g, rect, polygon) {
   }
 
   function counter(x,y,t){
-    const phase=t%6;
-    function ease(start,duration){
-      const u=Math.min(1,Math.max(0,(phase-start)/duration));
-      return u*u*(3-2*u);
-    }
-    const lift=ease(1.6,.85)-ease(3.55,.95);
-    const sip=ease(2.42,.4)-ease(3.2,.36);
-    const lean=Math.round(2*lift-4*sip);
-    const shoulder=x-lean-9;
-    g.save();
-    g.beginPath();g.rect(x-24,y-49,48,51);g.clip();
-    actors(g,'sailor',x-lean,y+16,t,false,-1,sip);
-    g.restore();
+    bard.draw(g,x,y,t);
     rect(x-19,y+1,38,1,edge);
-
-    // Keep the rim at the mouth while the handle turns with the tankard.
-    const rimX=x-11+Math.round(8*lift+2*sip);
-    const rimY=y-10-Math.round(6*lift+2*sip);
-    const angle=.62*sip;
-    const handX=Math.round(rimX+2*Math.cos(angle)-6*Math.sin(angle));
-    const handY=Math.round(rimY+2*Math.sin(angle)+6*Math.cos(angle));
-    const elbowX=shoulder-Math.round(4+4*lift);
-    const elbowY=y-2-Math.round(4*lift+3*sip);
-    function sleeve(ax,ay,bx,by){
-      const length=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)));
-      for(let i=0;i<=length;i++){
-        const px=ax+(bx-ax)*i/length,py=ay+(by-ay)*i/length;
-        rect(px-3,py-3,7,7,ink);
-      }
-      for(let i=0;i<=length;i++){
-        rect(ax+(bx-ax)*i/length-2,ay+(by-ay)*i/length-2,5,5,'#22607a');
-      }
-    }
-    sleeve(shoulder,y-8-Math.round(2*sip),elbowX,elbowY);
-    sleeve(elbowX,elbowY,handX,handY);
-    g.save();
-    g.translate(rimX,rimY);
-    g.rotate(angle);
-    mug(-4,10);
-    g.restore();
-    rect(handX-3,handY-2,6,6,ink);
-    rect(handX-2,handY-2,4,5,'#ea9869');
-    rect(handX-2,handY-2,4,2,'#ffd092');
     for(const stool of [x-22,x+20]){
       shadow(stool,138,12,3);
       for(const side of [-1,1]){

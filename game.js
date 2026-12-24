@@ -79,11 +79,11 @@
   collectorButton.lastElementChild.style.setProperty('--anchor',pose.x/4+'cqw')
  }
  const rooms={
- hall:[spot('kobold',kobold.name,335,191,78,58),spot('smith','Мастер',225,136,51,49),spot('sailor','Штурман',151,103,40,39),spot('cat',wizardName,39,194,61,49),spot('up','В мансарду',306,104,43,61),spot('raccoon',paketych.name,296,158,36,51),spot('out','На причал',371,130,38,64)],
- dock:[collector,spot('back','В таверну',43,134,48,66),spot('boat','Переправа',197,135,66,50),spot('ship','Парусник',353,119,80,86)],
+ hall:[spot('kobold',kobold.name,335,191,78,58),spot('smith','Мастер',225,136,51,49),spot('bard',bard.name,151,103,44,40),spot('cat',wizardName,39,194,61,49),spot('up','В мансарду',306,104,43,61),spot('raccoon',paketych.name,296,158,36,51),spot('out','На причал',371,130,38,64)],
+ dock:[collector,spot('back','В таверну',43,134,48,66),spot('ship','Парусник',353,119,80,86)],
  loft:[spot('vespera','Веспера',169,148,40,59),spot('back','В таверну',36,138,64,43),spot('chart','Атлас',122,112,46,26),spot('scope','Телескоп',293,130,56,81),spot('sky','Ночное небо',219,86,84,76)]
  };
- const initial={pages:[],edited:0,room:'hall',cargo:false,gifts:[],jobs:[],pending:[]};
+ const initial={pages:[],edited:0,room:'hall',gifts:[],jobs:[],pending:[]};
  const key='tavern-point-click-v2';let s=structuredClone(initial);
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&rooms[saved.room]&&['jobs','gifts','pending'].every(k=>Array.isArray(saved[k])))s={...s,...saved}}catch{}
  if(s.memory?.rolls)delete s.memory.rolls;
@@ -111,6 +111,10 @@
   for(const field of ['gifts','jobs','pending'])s[field]=s[field].filter(id=>id!==4);
   delete s.lenses;delete s.chart;s.paketychVersion=1
  }
+ if(!s.bardVersion){
+  for(const field of ['gifts','jobs','pending'])s[field]=s[field].filter(id=>id!==2);
+  delete s.cargo;s.bardVersion=1
+ }
  // Older completed saves always opened at the banquet.
  s.atTable=s.gifts.length===7 && (s.atTable!==false||s.room==='hall');
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}};
@@ -125,7 +129,7 @@
   const w=$('view').clientWidth,mid=o.x*w/400;
   const half=bubble.offsetWidth/2,center=Math.min(w-half-4,Math.max(half+4,mid));
   bubble.style.left=center+'px';bubble.style.setProperty('--tail',mid-center+half-8+'px');
-  bubble.style.bottom=Math.min($('view').clientHeight-bubble.offsetHeight-3,($('view').clientHeight*(208-o.y+(o.id==='sailor'?34:62))/208)+5)+'px'
+  bubble.style.bottom=Math.min($('view').clientHeight-bubble.offsetHeight-3,($('view').clientHeight*(208-o.y+(o.id==='bard'?34:62))/208)+5)+'px'
  }
  function updateSpeaker(){
   for(const button of $('spots').children){
@@ -185,7 +189,7 @@
   cancel.onclick=closeModal;
   confirm.onclick=()=>{
    closeModal();
-   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1,koboldVersion:1,mechanicVersion:1,paketychVersion:1};
+   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1,koboldVersion:1,mechanicVersion:1,paketychVersion:1,bardVersion:1};
    departure=null;vanishing=null;spell=null;
    meeting=false;patrolTime=0;goodbye=0;collector.x=272;
    highlight=false;
@@ -302,6 +306,11 @@
      unlock.onclick=()=>kobold.open(s,node,area,save,()=>{tasted.clear();inventory(1)},drink);
      detail.append(unlock)
     }else{
+     if(item.id===2){
+      const meet=node('button','Поболтать с Бульком','take');
+      meet.onclick=()=>bard.drink(node,area,reduced,()=>inventory(2));
+      detail.append(meet)
+     }
      if(item.id===4){
       const open=node('button','Открыть пакет','take');
       open.onclick=()=>paketych.unpack(area,node,()=>inventory(4),reduced);
@@ -332,11 +341,11 @@
  [6,'Сбежавшие шутки',s.pages.length===3?'Три листка тихонько хихикают в сумке. Интересно, их хозяин ещё спит?':'Сквозняк разнёс шутки по трём уголкам таверны и гавани. В сумке '+s.pages.length+' из 3.'],
  [1,'Голос из кружки','Усталый путник у входа утверждает, что его прабабушка знает Сашу.'],
  [0,'Вакансия открыта',s.guard?'Мастер приготовил подарок.':s.workshop?.fixed?'Стражник ждал, как его назовут.':'На бочке у лестницы дожидался первой смены механический стражник.'],
- [2,'Достать посылку',s.cargo?'Все целы. За стойкой об этом пока не знают.':'Лиса, гусь и зерно на том берегу. Верёвка от лодки тянется к вороту.'],
+ [2,'Ой, моя голова',s.ballad?'В награду за тишину орк протягивает Саше живой бокал.':'За стойкой Бульк тихонько булькает мелодию. Груммаш ждёт, когда Саша подхватит её на лютне.'],
  [3,'Угадай игру',goblin.hint(s.quiz)],
  [4,'Всё сложится',s.packed===4?'Пакетыч придержал для Саши самый большой пакет.':'У подножия лестницы шуршала стопка пакетов. Разобрано '+(s.packed||0)+' из 4.']
  ]}
- $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У бочек что-то тикало. Кто-то шепнул «Только не красное».',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'Кто-то у лестницы шуршит громче всех в таверне.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
+ $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У бочек что-то тикало. Кто-то шепнул «Только не красное».',2:'За стойкой кто-то настраивает лютню. На каждую ноту отзывается бокал.',3:'На причале видели ушастого с целой горой игр.',4:'Кто-то у лестницы шуршит громче всех в таверне.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
  const credits=node('details');
  credits.append(node('summary','Титры'));
  for(const [text,url] of [
@@ -361,8 +370,6 @@
  s.room=id;music.enter(id);hero.x=id==='hall'?(from==='dock'?354:314):42;hero.y=153;hero.dir=hero.x>200?-1:1;save();spots();const f=$('transition');f.classList.remove('arrive');void f.offsetWidth;f.classList.add('arrive');
  bubble.hidden=true;
  }
- function npc(index,name,ready,request,thanks){if(s.gifts.includes(index)){narrate(name,'Мой подарок у тебя. Увидимся за праздничным столом!');return}
- if(!s.jobs.includes(index))s.jobs.push(index);if(ready){narrate(name,thanks);award([index])}else narrate(name,request);save()}
  // Spoken replies, physical actions and checks share one conversation view.
  function dialogue(who,line,options,{aside,approval,illustration,voice}={}){
   const modal=$('modal'),box=node('section',undefined,'conversation');
@@ -375,7 +382,7 @@
   else if(who===goblin.name)goblin.draw(g,25,53,1,0,true);
   else if(who==='Мастер')mechanic.master(g,24,50,0,'portrait');
   else if(who==='Веспера')vespera.draw(g,24,58,8,true);
-  else actors(g,'sailor',24,53,1,false,-1);
+  else if(who===bard.name)bard.draw(g,24,38,0);
   const title=node('h2',who);
   title.tabIndex=-1;
   if(who===kobold.name)kobold.sparkle(title);
@@ -454,21 +461,20 @@
   return kobold.talk(dialogue,()=>{s.elixirs??=kobold.pack();award([1])});
  case 'smith':return mechanic.talk(s,{dialogue,save,award,node,area:$('content'),close:closeModal,refresh:spots,reduced});
  case 'guard':hero.greeted=clock;return narrate(s.guard,'Меня зовут '+s.guard+'! Осторожнее на дороге, путники!');
- case 'sailor':
+ case 'bard':
   if(s.quiz?.orderUp&&!s.quiz.paid){
    const food=satchel.food(s.quiz.orderUp),pic=food.icon();
-   dialogue('Штурман','Ещё тёплое! Завернуть? Монету запишу на счёт ушастого. Он всё равно читать не умеет.',[
+   dialogue(bard.name,'Завернуть? Только чур не шуршать.',[
     ['Беру. Заверни, пожалуйста.',()=>{
      const origin=pic.getBoundingClientRect();
      s.quiz.paid=true;save();closeModal();sound('bag');spots();
      if(!reduced.matches)flyGift(food.icon(),origin,bag);
-     narrate('Штурман','Я завернул в два слоя. В прошлый раз он и бумагу съел.')
+     narrate(bard.name,'Передай ушастому, чтобы хрустел на причале.')
     }],['Я ещё загляну.',closeModal]
-   ],{voice:'sailor-food',aside:food.name+' · 1 монета. '+food.description,illustration:pic});
+   ],{voice:'bard-food',aside:food.name+' · 1 монета. '+food.description,illustration:pic});
    break
   }
-  if(!s.cargo&&!s.gifts.includes(2))music.speakLine(...(s.jobs.includes(2)?[]:['sailor-hello']),'sailor-ask');
-  return npc(2,'Штурман',s.cargo,'Выручай старого моряка! Переправь лису, гуся и зерно. Всех троих. Желательно по отдельности.','Вся команда в сборе! Даже зерно цело.');
+  return bard.talk(s,{dialogue,save,award,node,area:$('content'),close:closeModal,refresh:spots,reduced});
  case 'raccoon':return paketych.talk(s,{dialogue,node,area:$('content'),close:closeModal,award,save,refresh:spots,reduced});
 
  case 'goblin':
@@ -489,8 +495,8 @@
    ],{illustration:treat});
   }else play();
   if(!$("modal").open)openModal();break;
- case 'ship':say('Такой корабль здесь сядет на мель. А куда ведёт канат от ворота?');break;
- case 'boat':if(s.cargo)say('Все на берегу.');else puzzle('cargo',()=>{s.cargo=true;save();spots();say('Кажется, гусь успел дать лисе имя.')});break;
+
+
  case 'chart':say('Кот, Корона, Корабль… Кто-то дорисовал в атласе пакет с ручками.');break;
  case 'sky':say('За окном мелькнул звёздный хвост. Интересно, в телескоп усы видно?');break;
  case 'scope':return telescope($('content'),node,openModal,reduced);
@@ -513,7 +519,7 @@
   break;
  }save()
  }
- const guestIds=new Set(['kobold','vespera','raccoon','sailor','smith','cat','goblin']);
+ const guestIds=new Set(['kobold','vespera','raccoon','bard','smith','cat','goblin']);
  const pages={hall:[190,106],dock:[126,170],loft:[304,157]};
  function objects(){
   const local=rooms[s.room].filter(o=>s.gifts.length===7?!guestIds.has(o.id):(o.id!=='goblin'||!s.gifts.includes(3))&&(o.id!=='kobold'||!s.gifts.includes(1)));
@@ -529,7 +535,7 @@
   return [...local,spot('page','Листок с анекдотом',...pages[s.room],24,24)]
  }
  const approaches={
-  kobold:[293,191],smith:[191,157],guard:[363,155],cat:[100,183],ember:[77,153],sailor:[118,153],
+  kobold:[293,191],smith:[191,157],guard:[363,155],cat:[100,183],ember:[77,153],bard:[118,153],
   vespera:[142,156],raccoon:[268,190],scope:[294,154],sky:[188,158],up:[317,151]
  };
  function go(x,y,cb){
@@ -597,7 +603,7 @@
     :'Из свёртка пахло так вкусно, что с причала донеслось протяжное урчание.';
    if(!loft)return dock
     ?'Ветер с берега донёс запах корицы. Гоблин сглотнул и проводил взглядом дымок над крышей.'
-    :'За стойкой кто-то торопливо смахнул крошки с морской карты. Одна застряла на отмели.';
+    :'Орк за стойкой завернул что-то в бумагу и поморщился от шороха.';
   }
   if(!has(1)&&(s.gifts.length===6||active(1)))return s.room==='hall'
    ?'Путник у двери задремал, опершись на посох. Сундучок у его ног тихонько храпел.'
@@ -620,8 +626,7 @@
     if(s.quiz)return 'Гоблин тасовал коробки за спиной. Один раз из мешка донеслось отчётливое «мяу».';
     return 'По причалу бродил подозрительный гоблин с мешком. «Восемьдесят процентов… дождусь девяноста», — бормотал он.';
    }
-   if(!s.cargo)return 'С той стороны бухты донеслось гусиное шипение. У самой воды жалобно скрипнул ворот.';
-   if(!has(2))return 'Гусь был цел. Лиса тоже. В таверне до сих пор принимали ставки на исход переправы.';
+   if(!has(2))return 'Из таверны доносились звуки лютни. Пожалуй, самая тихая баллада в истории порта.';
    return 'На досках остались мокрые следы лап и цепочка крошечных сапог. Судя по шагу, кто-то очень спешил.';
   }
   if(loft){
@@ -633,9 +638,9 @@
   }
   if(active(6)&&s.pages.length===3)return 'Мурций приоткрыл один глаз. Из сумки Саши доносились три сдавленных смешка.';
   if(!has(0)&&s.guard)return 'У двери новенький стражник тихо повторял своё имя.';
-  if(!has(2)&&s.cargo)return 'За стойкой развернули карту бухты. Рядом с лисой и гусём красовался большой вопросительный знак.';
+
   if(active(0))return 'На бочке у лестницы лежал крохотный стражник. Рядом скучала чистая табличка.';
-  if(active(2))return 'Штурман в третий раз пересчитал пассажиров на карте. Лиса, гусь, зерно… и всего одна лодка.';
+  if(active(2))return 'Из-за стойки донеслось мелодичное бульканье. Орк взял на лютне тот же аккорд.';
   if(active(6))return !s.pages.includes('dock')
    ?'В щели под дверью застрял обрывок бумаги. От него пахло морской солью.'
    :'Над лестницей мелькнул белый уголок. Сверху донёсся сдавленный смешок.';
@@ -643,7 +648,7 @@
   if(!has(5)&&s.gifts.length===6)return 'Вверху шелестели страницы. Незнакомка у окна в мансарде явно кого-то ждала.';
   if(!has(4)&&(has(0)||s.jobs.includes(4)||s.gifts.length===6))return 'Под лестницей зашуршало. Из кармана полосатого незнакомца выглядывало что-то синее.';
   if(!has(6)&&s.gifts.length)return 'Кот в шляпе спал на раскрытой книге. Время от времени его усы подозрительно подрагивали.';
-  if(!has(2)&&s.gifts.length)return 'За стойкой моряк тихонько спорил с картой. Судя по его лицу, карта побеждала.';
+  if(!has(2)&&s.gifts.length)return 'За стойкой сидел орк в тёмных очках. Стоило кому-то чокнуться, он хватался за голову.';
   if(!has(0)&&s.gifts.length)return 'За стойкой что-то звякнуло. По полу покатилась шестерёнка.';
   if(s.jobs.length)return 'От двери донеслось очень вежливое механическое покашливание.';
   return 'Стоило Саше войти, как в таверне разом стихли разговоры. Кто-то у камина слишком громко засвистел.';
@@ -657,6 +662,12 @@
   const button=makeSpot(o);
   if(o===collector)collectorButton=button;
   button.onclick=()=>{
+   if(o.id==='ship'){
+    if(clock-(hero.shipBell??-Infinity)<1.9)return;
+    sound('ship');hero.shipBell=clock;
+    if(reduced.matches)narrate('Саша','На звон колокола с мачты вспорхнули чайки.');
+    return
+   }
    if(s.gifts.length===7){
     if(o.id==='back'){
      sound(s.room==='loft'?'up':'back');
