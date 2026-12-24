@@ -70,26 +70,3 @@ function editBook(state,save,complete){
   page();
   dialog.showModal();
 }
-
-function addReader(area){
-  let current=3;
-  const leaf=document.createElement('p');
-  leaf.className='paper';
-  leaf.hidden=true;
-  const folio=document.createElement('small');
-  folio.hidden=true;
-  const turn=document.createElement('button');
-  turn.textContent='Читать выпуск';
-  turn.onclick=()=>{
-    leaf.hidden=false;
-    const {setup,ending}=jokes[current];
-    leaf.textContent=ending ? setup+'\n'+ending : setup;
-    folio.hidden=false;
-    folio.textContent='«ХА-ХА» № 20  ·  '+((current+3)%6+1)+' / '+jokes.length;
-    current=(current+1)%jokes.length;
-    turn.textContent='Следующая страница →';
-    music.effect('page');
-    document.getElementById('modal').scrollTop=area.scrollHeight;
-  };
-  area.append(folio,leaf,document.createElement('br'),turn);
-}

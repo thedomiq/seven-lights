@@ -24,18 +24,53 @@ const mechanic=(()=>{
   }
   r(x-1,y-1,2,2,light)
  }
- function machine(g,x,y,t,awake=true){
+ function machine(g,x,y,t,awake=true,greeting=Infinity){
   g.save();g.translate(Math.round(x),Math.round(y));
-  const r=paint(g);
+  const r=paint(g),p=awake?t%12:0;
+  const pulse=(time,start,end)=>Math.max(0,Math.min(1,(time-start)*4,(end-time)*4));
+  const salute=t&&awake?pulse(greeting,0,2.1):0;
+  const march=p>4&&p<6&&!salute?Math.sin((p-4)*Math.PI*3):0;
+  const turn=salute?-1:pulse(p,1,2.3)-pulse(p,2.5,3.8)-pulse(p,9,10.6);
+  const vent=p>7&&p<8.4&&!salute;
+  for(const d of [-1,1]){
+   const h=Math.round(Math.max(0,d*march)*3);
+   pixels(g,d*4-3,-5-h,[' kkmkk',' kccck','kbyyyk','kccbbk','kkkkkk'])
+  }
+  g.translate(Math.round(march),Math.round(-Math.abs(march)+pulse(p,7,8.4)-salute));
+  pixels(g,-6,-10,[' kkkkkkkkkkk','kyyylllyyycck','kcyktttttkyck','kcyktttttkyck','kbyktttttkybk','kbyyyyyyyyybk',' kbbbbbbbbbk']);
+  if(awake){
+   for(let j=0;j<3;j++)r(-2+j*2,-7,1,2,j<=Math.floor(t*2)%4||salute?blue:'#193649')
+  }
+  for(const d of [-1,1]){
+   const reach=d<0?salute:vent?.55:0;
+   const ex=d*Math.round(8+7*reach),ey=-5-Math.round(5*reach);
+   const hx=ex-d*Math.round(reach*2),hy=ey+2-Math.round(reach*8);
+   const {line,disc}=relics.tools(g);
+   line(d*6,-8,ex,ey,ink,3);line(ex,ey,hx,hy,ink,3);
+   line(ex+1,ey,hx+1,hy,'#a09aa4');disc(d*7,-8,2,ink);disc(d*7,-8,1,brass);
+   r(hx-1,hy-1,4,4,ink);r(hx,hy,2,2,brass);r(hx,hy,2,1,light)
+  }
+  if(vent)steam(g,7,-14,t);
+  const nod=salute?Math.sin(greeting*8)*salute:pulse(p,10.6,11.5);
+  g.save();g.translate(Math.round(turn*2),Math.round(nod));
   pixels(g,-9,-18,[
    '   kkkkkkkkkkk','  kyllyyyyyyyck',' kyyyyyyyyyyycck','kbykkkkkkkkkkbybk',
-   'kcykttttttttkycck','kbykttttttttkybbk',' kyyyyyyyyyyycck','  kbcyllyyyycbk',
-   '   kkkbbbbbkkk',' kkyyyyyyyyyyykk',' kylkytttttykylk',' kcckytttttykcck',
-   ' kmbkytttttykbmk',' kkbkyyyyyyykbkk','   kbbbbbbbbbk','    kcckkkcck','   kycckkkycck','   kkkkkkkkkkk'
+   'kcykttttttttkycck','kbykttttttttkybbk',' kyyyyyyyyyyycck','  kbcyllyyyycbk'
   ]);
   if(awake){
-   for(const dx of [-4,1])r(dx,-14,2,t%4>3.78?1:2,blue);
-   r(-2,-7,3,2,blue);r(-1,-21,1,3,light);r(-2,-22,3,2,'#fa5940')
+   for(const dx of [-4,1]){
+    const u=dx+Math.round(turn);
+    r(u,-14,2,t%4>3.78||salute?1:2,blue);
+    if(salute)r(u-1,-13,4,1,blue),r(u,-13,2,1,'#276475')
+   }
+   const tilt=Math.round(turn+march+Math.sin(t*5)*.6);
+   r(-1,-21,1,3,light);r(-1+tilt,-22,2,2,brass);
+   const lamp=salute?blue:Math.sin(t*4)>0?'#ffcd48':'#f6503e';
+   moonlight.gleam(g,tilt,-22,5,lamp);r(tilt-1,-23,3,2,lamp);r(tilt,-23,1,1,light)
+  }
+  g.restore();
+  if(salute>.72){
+   r(-14,-17,6,4,ink);r(-13,-16,5,2,brass);r(-13,-16,5,1,light)
   }
   g.restore()
  }
@@ -64,7 +99,7 @@ const mechanic=(()=>{
   g.restore();
   g.save();
   g.translate(8,party?-12:-8);
-  g.rotate(party?-.4+.3*Math.sin(t*4):hit?-.45+.6*Math.sin(p*9):p>4&&p<5.6?-1.35:.38);
+  g.rotate(party?-.4+.3*Math.sin(t*4):hit?.36+.42*Math.sin(p*9):p>4&&p<5.6?.95:.2);
   pixels(g,-2,-9,['mk km','wm mm',' mmm ','  m  ','  m  ','  m  ','  m  ','  m  ',' sss ',' spp ']);
   g.restore();
   if(party){r(7,-14,5,6,rust);r(7,-14,5,1,light);r(7,-10,5,1,brass)}
@@ -248,7 +283,7 @@ const mechanic=(()=>{
     2:['Тик. Тик. Тик…','«А. Вот куда я его положил». Из копоти моргают два глаза.','thump'],
     3:['Фью-у-у!','«Убедительно. Но что именно он хотел сказать?»','whistle'],
     4:['«ОСТОРОЖНЕЕ НА ДОРОГЕ, ТЫ МЕЛКИЙ…»','Мастер выдёргивает пластинку. «Это я для личного пользования записывал».','scratch'],
-    6:['Стражник носится по верстаку.','«Патрулирует. Уже неплохо».','ratchet'],
+    6:['Стражник наворачивает круги по крышке бочки.','«Патрулирует. Уже неплохо».','ratchet'],
     8:['ПШ-Ш-Ш!','За окном грохот. «Ну, дорогу он теперь точно знает».','steam']
    };
    lever.onclick=()=>{
@@ -309,7 +344,7 @@ const mechanic=(()=>{
    render();requestAnimationFrame(frame)
   }
   if(s.guard)return s.gifts.includes(0)?say('Осторожнее на дороге, путники! Тьфу, старая привычка…',[['Заглянуть в ранец',pack,'action'],later]):thanks();
-  if(s.jobs.includes(0))return say('А, смена пришла! Всё как оставили. Почти.',[['За верстак',bench,'action'],['Что у тебя в ранце?',pack],later]);
+  if(s.jobs.includes(0))return say('А, смена пришла! Всё как оставили. Почти.',[['Продолжить сборку',bench,'action'],['Что у тебя в ранце?',pack],later]);
   say('Рюкзак не живой. Я проверял. Вчера.\nОсторожнее на дороге, путники! Тьфу ты. Опять по привычке.',[
    ['А что случилось с дорогой?',()=>say('За триста лет? Дважды перебежала курица.',[['А ты кто?',story]])],
    ['Ты вообще кто?',story],

@@ -46,7 +46,7 @@ const finale=(()=>{
     ['goblin',goblin.name,'Саша! Свиток не потеряла? Там игра! Я бы сам забрал, да читать не умею! Хе-хе-хе!',360]
   ];
   const smithKeys=['smith','smith-turbine','smith-story'];
-  let smithTurn=0,guardName,guardAt=Infinity;
+  let saluted=-Infinity,smithTurn=0,guardName,guardAt=Infinity;
   const lines={
     'sailor-goose':'Саша, попутного ветра! А гуся за штурвал больше не пускай.',
     'sailor-crew':'За Сашу! За целое зерно! И за то, что лиса сегодня ужинает с нами!',
@@ -148,7 +148,7 @@ const finale=(()=>{
   }
   function guardToast(){
     if(waiting||wishAge!==null)return;
-    silence();music.effect('smith');active=-2;guardAt=Infinity;
+    silence();music.effect('smith');active=-2;saluted=elapsed;guardAt=Infinity;
     byId('who').textContent=guardName;
     byId('line').textContent='Осторожнее на дороге, путники! И с днём рождения, Саша!';
     document.querySelector('.speech').hidden=false;
@@ -167,7 +167,7 @@ const finale=(()=>{
     endWish();
     silence();
     guardAt=Infinity;vesperaClicks=0;
-    squeezed=-1;elapsed=0;cursor=0;active=-1;next=.65;playing=true;
+    squeezed=-1;saluted=-Infinity;elapsed=0;cursor=0;active=-1;next=.65;playing=true;
     document.querySelector('.speech').hidden=true;
     music.reward()
   }
@@ -412,7 +412,7 @@ const finale=(()=>{
     }
     if(guardName){
       g.fillStyle='#170f1d99';g.fillRect(327,134,18,2);
-      mechanic.machine(g,336,135,t)
+      mechanic.machine(g,336,135,t,true,t-saluted)
     }
     for(const [i,[id,,,x]] of seats.entries()){
       if(id==='plush'){

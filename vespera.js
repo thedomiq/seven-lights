@@ -65,9 +65,26 @@ const vespera=(()=>{
    area.replaceChildren(box);open();area.parentElement.scrollTop=0;return box
   }
   const text=line=>node('p',line);
+  // The preview and roll share one definition, including active potion bonuses.
+  function rollChoice(label,skill,dc,win,fail,hint){
+   const extra=kobold.bonus(s,skill),bonus=3+extra;
+   const badge=node('span',undefined,'roll-tag');
+   const die=node('span','20','die-icon');
+   die.setAttribute('aria-hidden','true');
+   badge.append(die,node('span','Бросок D20','roll-caption'),node('span',skill+' +'+bonus,'roll-skill'),node('span','КС '+dc,'roll-dc'));
+   const parts=[];
+   if(extra)parts.push('Зелье +'+extra+' учтено');
+   if(hint)parts.push(hint);
+   if(parts.length)badge.append(node('span',parts.join(' · '),'roll-hint'));
+   return [label,()=>check(skill,dc,bonus,win,fail),badge]
+  }
   const choices=(...rows)=>{
    const list=node('div',undefined,'responses');
-   for(const [label,action] of rows)list.append(btn(label,action));
+   for(const [label,action,badge] of rows){
+    const option=btn(label,action);
+    if(badge)option.prepend(badge);
+    list.append(option)
+   }
    return list
   };
   function scene(label){
@@ -83,8 +100,7 @@ const vespera=(()=>{
    panel('Осколки · '+q.parts.length+' из 3',fragments[room][0],img,text(line),text(fragments[room][1]),
     btn('Убрать в сумку',close,'take'))
   }
-  function check(skill,dc,base,win,fail,reroll=false){
-   const bonus=base+kobold.bonus(s,skill);
+  function check(skill,dc,bonus,win,fail,reroll=false){
    const value=1+Math.floor(Math.random()*20);
    if(reroll){q.inspired=true;save()}
    const canvas=scene('Двадцатигранник'),result=text('Кубик катится…');
@@ -99,50 +115,30 @@ const vespera=(()=>{
      const verdict=value===20?'Критический успех!':value===1?'Критический провал!':ok?'Успех':'Неудача';
      result.replaceChildren(node('b',String(value)),node('span',' + '+bonus),node('span',' = '+(value+bonus)+'  ·  '+verdict));
      box.append(btn(ok?'Продолжить':'Принять результат',ok?win:fail,'take'));
-     if(!ok&&!q.inspired)box.append(btn('✦ Вдохновение именинницы · перебросить',()=>check(skill,dc,base,win,fail,true)))
+     if(!ok&&!q.inspired)box.append(btn('✦ Вдохновение именинницы · перебросить',()=>check(skill,dc,bonus,win,fail,true)))
     })
   }
   function fire(line='В углях мерцает стекло. Рядом с очагом лежат щипцы и закопчённая кочерга.'){
    const take=()=>collect('hall','Стекло тихо звякнуло о камень. На миг в зале запахло свечным воском.');
    panel(title,'Холодный огонь',text(line),choices(
-    ['Ловкость рук +'+(3+kobold.bonus(s,'Ловкость рук'))+' · КС 12 — подцепить щипцами',()=>check('Ловкость рук',12,3,take,()=>fire('Щипцы скользнули по стеклу. А вот кочергой можно поддеть сам уголёк.'))],
+    rollChoice('Подцепить осколок щипцами','Ловкость рук',12,take,()=>fire('Щипцы скользнули по стеклу. А вот кочергой можно поддеть сам уголёк.')),
     ['Осторожно разгрести угли кочергой',take],
     ['Сунуть руку в огонь',()=>{sound('miss');fire('Огонь оказался горячим. Ещё одна тайна мироздания раскрыта. −1 к самоуважению.')}] ))
   }
   function sea(){
-   const help=s.gifts.includes(3)?[]:[['Попросить у гоблина сеть пошире',()=>net(90,'«Вернёшь без рыбы — обижусь!»')]];
-   panel(title,'Лишняя звезда',text('Звёзды стоят на месте. Только одна плывёт против течения.'),choices(
-    ['Восприятие +'+(3+kobold.bonus(s,'Восприятие'))+' · КС 14 — изучить волны',()=>check('Восприятие',14,3,()=>net(65,'Каждая третья волна приносит звезду прямо к сети.',true),()=>net(33,'Вода рябит. Придётся довериться рукам.'))],
-    ['Подхватить сетью',()=>net(33,'Блик проскользнёт над золотой сетью в центре.')],...help))
+   const help=s.gifts.includes(3)?[]:[['Попросить гоблина подержать край сети',()=>net('«Я две верёвки уже распутал. Если попадётся рыба — она моя!»',true)]];
+   panel(title,'Лишняя звезда',text('Одна звезда плывёт против течения. Волна то поднимает осколок к самому краю причала, то уносит под спутанную сеть.'),choices(
+    rollChoice('Вычислить, где всплывёт осколок','Восприятие',14,
+     ()=>{sound('splash');collect('dock','На третьей волне Саша протянула ладонь. Осколок сам скользнул в неё, даже рукав не намок.')},
+     ()=>net('Блик мелькнул у самых пальцев и ушёл под сеть. Придётся распутать снасти.'),
+     'Успех — сразу забрать осколок'),
+    ['Распутать сеть и выловить осколок',()=>net('Осколок застрял в складке сети.')],...help))
   }
-  function net(radius,line,slow=false){
-   const canvas=scene('Блик над сетью'),note=text(line);
-   canvas.width=420;canvas.height=170;
-   let x=0;
-   const box=panel(title,'Лунный улов',canvas,note,btn('Поднять сеть',()=>{
-    if(Math.abs(x)<=radius){sound('splash');collect('dock','Из сети выскользнули две рыбки и кусочек ночного неба.');return}
-    sound('splash');radius+=12;note.textContent='Ускользнул! Саша расправила сеть пошире.'
-   },'take'));
-   const g=canvas.getContext('2d'),start=performance.now();
-   function frame(now){
-    if(!box.isConnected||!area.parentElement.open)return;
-    const t=(now-start)/1000;
-    x=reduced.matches?0:157*Math.cos(t*(slow?1.12:1.95));
-    g.fillStyle='#10152e';g.fillRect(0,0,420,170);
-    for(let i=0;i<120;i++){
-     g.fillStyle=['#347592','#285372','#24405e'][i%3];
-     g.fillRect((i*137)%420+9*Math.sin(i+t),i*37%170,16,2)
-    }
-    g.strokeStyle='#ffd682';g.lineWidth=2;
-    for(let i=-1;i<=1.01;i+=.2){
-     g.beginPath();g.moveTo(210+i*radius,83);
-     g.lineTo(210-i*radius*.55,138);g.stroke()
-    }
-    g.strokeRect(210-radius,78,radius*2,8);
-    moonlight.gleam(g,210+x,67,48,'#acfaff');moonlight.star(g,210+x,67,16,'white');
-    if(!reduced.matches)requestAnimationFrame(frame)
-   }
-   frame(start)
+  function net(line,help=false){
+   const board=node('div',undefined,'tide-board'),note=text('');
+   const box=panel('Лишняя звезда','Лунный улов',text(line),board,
+    text('Меняй поплавки местами, пока верёвки не перестанут пересекаться.'),note);
+   tideNet({board,box,note,help,node,btn,sound,reduced,finish:()=>collect('dock','Сеть расправилась. Из неё выскользнули две рыбки и кусочек ночного неба.')})
   }
   function shadows(){
    const canvas=scene('Сговор теней. Клавиши 1–3 выбирают свечу, стрелки двигают её.');
@@ -163,7 +159,7 @@ const vespera=(()=>{
    dialogue('Веспера','У тебя любопытная привычка. Подходить к незнакомцам в тёмных углах. Обычно так начинаются либо большие приключения, либо очень короткие биографии.',[
     ['Ты всегда настолько дружелюбна?',()=>offer('Только с теми, кто мне симпатичен. Представь, каково приходится остальным.',1)],
     ['Что ты здесь делаешь?',()=>offer('В основном жалею о собственном благоразумии.')],
-    ['Ты кого-то ждёшь?',()=>check('Проницательность',12,3,()=>offer('Я оставила место для двоих. Ты заметила. Вот только для кого второе место, я не помню.',1),()=>offer('Ты так внимательно смотришь на мою книгу… Ах да. Вверх ногами.')),'Проницательность +'+(3+kobold.bonus(s,'Проницательность'))+' · КС 12'],
+    rollChoice('Ты кого-то ждёшь?','Проницательность',12,()=>offer('Я оставила место для двоих. Ты заметила. Вот только для кого второе место, я не помню.',1),()=>offer('Ты так внимательно смотришь на мою книгу… Ах да. Вверх ногами.')),
     ['Оставлю тебя за чтением.',close]
    ],{voice:'vespera-hello'})
   }
@@ -190,7 +186,7 @@ const vespera=(()=>{
      ['Заглянуть первой',()=>ending('peek','«Ты уже всё видела? Какая… предусмотрительность». В стекле блеснула надпись на коробке.',-2),'action'],
      ['Молча передать зеркало',()=>ending('give','«Даже не заглянешь?» — «Это твоё воспоминание». Веспера впервые улыбнулась без тени насмешки.',2),'action'],
      ['Ты точно хочешь вспомнить?',()=>ending('ask','«Спасибо, что спросила. Да. Но решать, когда смотреть, буду я». Она глубоко вздохнула и повернула зеркало.',1)],
-     ['Посмотрим вместе?',()=>check('Убеждение',15,3,()=>ending('share','«Хорошо. Только давай договоримся, что кричим по очереди». В зеркале возникли семь свечей.',1),()=>ending('share','«Нет. Я сама». Саша отошла, и через мгновение жрица позвала её обратно.',0)),'Убеждение +'+(3+kobold.bonus(s,'Убеждение'))+' · КС 15'],
+     rollChoice('Посмотрим вместе?','Убеждение',15,()=>ending('share','«Хорошо. Только давай договоримся, что кричим по очереди». В зеркале возникли семь свечей.',1),()=>ending('share','«Нет. Я сама». Саша отошла, и через мгновение жрица позвала её обратно.',0)),
      ['Разбить зеркало',()=>ending('break','«Я просила собрать его!» Вспышка освободила воспоминание. На миг в каждом осколке отразилось одно лицо.',-2),'action']
     ],{aside:'Зеркало замерло между вами. Кому принадлежит эта тайна?',illustration:canvas})
    })

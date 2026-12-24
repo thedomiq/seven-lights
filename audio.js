@@ -333,6 +333,13 @@ const music=(()=>{
   }
   function effect(id,i=0,remaining=0){
     if(!ctx||!enabled||document.hidden)return;
+    if(id==='scurry'){
+      const pitch=(room==='dock'?1650:2100)+i*240;
+      rustle(pitch*1.8,.032,.115,0,master,.002,1.3);
+      tone(pitch,.028,.025,0,pitch*.45,master,.001,'triangle');
+      rustle(4700,.022,.065,.022,master,.002);
+      return
+    }
     // Align the audible transient with the rocket's apex, including device latency.
     const impact=id==='burst'||id==='launch'
       ?Math.max(0,remaining-Math.min(.15,(ctx.baseLatency||0)+(ctx.outputLatency||0))):0;

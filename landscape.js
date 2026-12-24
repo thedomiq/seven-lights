@@ -113,12 +113,12 @@ const WorldArt=(()=>{
   }
   if(room==='hall'&&s.guard){
    r(331,135,18,2,'#170f1d99');
-   mechanic.machine(g,340,136,t)
+   mechanic.machine(g,340,136,t,true,t-(hero.greeted??-Infinity))
   }
   const cast=objects.filter(o=>['kobold','vespera','smith','raccoon','sailor','cat','goblin'].includes(o.id));
   for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
    if(a===hero&&hero.fall)actors.stumble(g,a.x,a.y,hero.dir,hero.fall);
-   else if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t);
+   else if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t,a);
    else if(a===hero){
     actors(g,'hero',hero.x+hero.drift,hero.y,t,hero.walk,hero.dir,0,false,hero.boost>0)
    }
@@ -128,23 +128,19 @@ const WorldArt=(()=>{
     if(a.id==='vespera')vespera.draw(g,a.x,a.y,t);
     if(a.id==='goblin')goblin.draw(g,a.x,a.y,t,0,false,a.pose);
     if(a.id==='cat')decor.manuscript(a.x,a.y,t,cat,s.gifts.includes(6),catAwake,hero.x);
-    if(a.id==='smith')decor.workbench(a.x,a.y,t);
+    if(a.id==='smith')decor.repair(a.x,a.y,t,!!s.guard);
     if(a.id==='sailor')decor.counter(a.x,a.y,t);
     if(a.id==='raccoon')paketych.draw(g,a.x,a.y,t);
     const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,raccoon:4,sailor:2}[a.id];
     if(!s.gifts.includes(index)){
-     const y=a.y-(a.id==='raccoon'?63:a.id==='sailor'?43:60)+Math.round(Math.sin(t*3));
-     g.fillStyle='#422731';g.beginPath();g.arc(a.x,y,5,0,7);g.fill();
-     r(a.x-1,y-3,2,4,'#ffda78');r(a.x-1,y+2,2,1,'#ffda78')
+     const y=a.y-(a.id==='raccoon'?63:a.id==='sailor'?43:a.id==='cat'?56:60)+Math.round(Math.sin(t*3));
+     const x=a.id==='cat'?a.x-21:a.x;
+     g.fillStyle='#422731';g.beginPath();g.arc(x,y,5,0,7);g.fill();
+     r(x-1,y-3,2,4,'#ffda78');r(x-1,y+2,2,1,'#ffda78')
     }
    }
   }
   if(escape)goblin.draw(g,escape.x,escape.y,t,escape.progress);
-  if(room==='hall'){
-   decor.table(5,192,76);
-   decor.candle(13,192,t);
-   decor.mug(29,195);
-  }
  }
  return {draw,icon:relics.icon,cat,mug:decor.mug};
 })();

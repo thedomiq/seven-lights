@@ -90,7 +90,17 @@ function tavernArt(g, rect, polygon) {
     rect(x-13,y-25,26,25,'#77343a');
     for(const side of [-1,1])rect(x+side*15-1,y-32,3,4,brass);
     cat(x,y,t,{sleep,gaze,open,writing,awake});
-    table(x,desk,78);
+    table(x,desk,84);
+    // A red runner over the guest side of the table.
+    rect(x-17,desk+4,35,18,'#571932');
+    rect(x-15,desk+4,31,17,'#973032');
+    for(const d of [-16,-13,13,16])rect(x+d,desk+4,1,16,brass);
+    for(let i=0;i<8;i++){
+      const u=x-14+4*i;
+      polygon([[u,desk+13],[u+2,desk+11],[u+4,desk+13],[u+2,desk+15]],brass)
+    }
+    rect(x-17,desk+17,35,1,brass);
+    mug(x+35,desk+5);
     candle(x+26,desk,t);
     for(let j=0;j<3;j++){
       const left=x-32+j%2*2;
@@ -177,56 +187,35 @@ function tavernArt(g, rect, polygon) {
     }
   }
 
-  function workbench(x,y,t){
-    const desk=y-10,p=t%8;
+  function repair(x,y,t,finished){
+    const u=x+21,v=y-17,phase=t%8;
+    shadow(x+8,y,33,4);
     mechanic.master(g,x,y,t);
-    table(x,desk,66);
-    // The guest-facing side shows the solid apron and its iron leg brackets.
-    rect(x-28,desk+7,56,7,ink);
-    rect(x-27,desk+8,54,5,oak);
-    rect(x-27,desk+8,54,1,'#532532');
-    rect(x-27,desk+12,54,1,'#aa5633');
-    for(const [offset,row,length] of [[-19,9,8],[-14,11,12],[-4,10,9],[7,9,12],[12,11,5]]){
-      rect(x+offset,desk+row,length,1,'#5d2925')
+    // The cooper's spare keg doubles as a field workbench.
+    shadow(u,y+4,16,3);
+    polygon([[u-13,v],[u+13,v],[u+15,v+10],[u+13,v+21],[u-13,v+21],[u-15,v+10]],ink);
+    for(let j=0;j<7;j++){
+      rect(u-12+j*4,v+1,3,19,['#743126','#9d4829','#c37741','#a3502c','#883521','#622527','#4a2027'][j]);
+      rect(u-12+j*4,v+2,1,16,'#f195423a')
     }
-    for(const side of [-1,1]){
-      const leg=x+side*24;
-      rect(leg-3,desk+7,6,10,ink);
-      rect(leg-2,desk+7,4,9,'#51404a');
-      rect(leg-2,desk+7,4,1,'#ae9290');
-      for(const row of [9,14])rect(leg-1,desk+row,2,1,brass)
+    for(const row of [4,15]){
+      rect(u-14,v+row,28,4,ink);rect(u-13,v+row,26,2,'#766074');
+      rect(u-10,v+row,14,1,'#c7a781');
+      for(const d of [-10,-4,4,9])rect(u+d,v+row+1,1,1,brass)
     }
-    // Rolled blueprint, oil bottle, vise and interlocking wheels.
-    const paper=x-19;
-    rect(paper,desk-5,20,10,ink);rect(paper,desk-5,19,9,'#276071');
-    for(let i=0;i<3;i++)rect(paper+3,desk-4+i*3,5+i,1,'#9bdbca');
-    rect(paper+12,desk-3,5,5,'#9bdbca');rect(paper+13,desk-2,3,3,'#276071');
-    for(const a of [paper,paper+18]){
-      rect(a-1,desk-6,3,11,oak);rect(a,desk-6,2,10,'#edbb75');rect(a,desk-6,1,10,'#ffe7b0')
+    for(const [w,h,c] of [[14,5,ink],[13,4,edge],[11,3,oak]]){
+      g.fillStyle=c;g.beginPath();g.ellipse(u,v,w,h,0,0,7);g.fill()
     }
-    rect(x-26,desk-8,6,9,ink);rect(x-25,desk-7,4,7,'#548782');
-    rect(x-24,desk-11,2,4,brass);rect(x-25,desk-6,1,3,'#afffe0');
-    rect(x+18,desk-3,10,10,ink);rect(x+19,desk-3,8,8,'#68525a');
-    rect(x+19,desk-4,9,2,'#cdc2b0');rect(x+21,desk+2,4,2,brass);
-    rect(x+23,desk+3,1,8,'#bcaaa0');rect(x+22,desk+10,3,2,ink);
-    for(const [cx,cy,d,speed] of [[11,-4,6,1],[4,1,4,-1.5]]){
-      const a=x+cx,b=desk+cy;
-      for(let i=0;i<8;i++){
-        const angle=i*Math.PI/4+t*speed;
-        rect(a+Math.round(Math.cos(angle)*d)-1,b+Math.round(Math.sin(angle)*d)-1,2,2,brass)
+    rect(u-8,v-2,15,5,'#286271');rect(u-8,v-3,14,1,'#92d3c7');
+    rect(u+5,v-3,2,7,'#ffdea2');rect(u-5,v,7,1,'#d9d58b');
+    if(finished)mug(u+2,v);
+    else{
+      g.save();g.translate(u-1,v);g.scale(.72,.72);
+      mechanic.machine(g,0,0,t,false);g.restore();
+      if(phase>1&&phase<3.2&&Math.sin(phase*9)>.45){
+        for(let i=0;i<4;i++)rect(u-7+i*2,v-12-(phase*16+i*7)%7,1,2,brass)
       }
-      for(const [radius,color] of [[d,ink],[d-1,'#efaa46'],[d-2,'#a24e22'],[2,ink],[1,'#ffe6a1']]){
-        g.fillStyle=color;g.beginPath();g.arc(a,b,radius,0,Math.PI*2);g.fill()
-      }
-    }
-    if(p>1&&p<3.2&&Math.sin(p*9)>.75){
-      rect(x+17,desk-13,1,2,'#fff8ae');rect(x+21,desk-11,2,1,brass)
-    }
-    if(p>3&&p<4.4){
-      const u=(p-3)/1.4;
-      for(let i=0;i<5;i++)rect(x+15+14*u+i%2,desk-8-26*Math.sin(u*Math.PI)-i*2,4,2,i%2?'#839eb1':'#fff3b1')
     }
   }
-
-  return {rug,table,mug,candle,manuscript,counter,workbench};
+  return {rug,table,mug,candle,manuscript,counter,repair};
 }

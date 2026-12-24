@@ -52,6 +52,72 @@ const loftPanes=(()=>{
   return panes
 })();
 
+// The painted mullions and curtains separate each pane, including the small
+// diamond window on the right. Clip all passing scenery to the glass.
+const hallGlass=new Path2D();
+for(const pts of [
+ [[72,34],[73,27],[79,22],[85,22],[85,34]],
+ [[80,6],[85,3],[85,19],[76,19]],
+ [[91,5],[103,17],[103,34],[91,34]],
+ [[93,3],[99,5],[103,9],[103,15]],
+ [[107,15],[112,26],[107,21]],[[107,23],[115,31],[115,34],[107,34]],
+ [[340,17],[344,13],[348,18],[348,29],[340,29]],
+ [[341,12],[344,9],[348,5],[348,16]],
+ [[351,6],[357,12],[351,17]],[[351,20],[357,14],[359,18],[351,27]]
+]){
+ hallGlass.moveTo(...pts[0]);for(const pt of pts.slice(1))hallGlass.lineTo(...pt);hallGlass.closePath()
+}
+function hearthRoom(g,t){
+ if(!t)return;
+ g.save();g.clip(hallGlass);
+ g.globalCompositeOperation='source-over';
+ for(const [x,y,w] of [[70,15,51],[337,11,26]]){
+  for(let i=0;i<3;i++){
+   const shift=(t*(2+i*.55)+i*29)%(w+38);
+   for(let j=0;j<20;j++){
+    const u=Math.floor(x-34+shift+j*1.6),v=Math.floor(y+i*5+Math.sin(j*.5+i)+Math.cos(j*.8));
+    g.fillStyle='rgba(187,227,255,'+(.16*Math.sin(j/20*Math.PI))+')';
+    g.fillRect(u,v,2,2+i%2)
+   }
+  }
+  for(let i=0;i<17;i++){
+   g.fillStyle='rgba(210,255,255,'+(.45+.44*Math.sin(t*2+i*41))+')';
+   g.fillRect(x+(i*17%w),5+i*13%21,1,1)
+  }
+ }
+ const flight=t%16;
+ if(flight>7&&flight<11){
+  for(let i=0;i<3;i++){
+   const x=124-Math.floor((flight-7)*17)+i*6,y=12+i*4+Math.round(Math.sin(t*3+i));
+   const flap=Math.sin(t*10+i)>0?1:-1;
+   g.fillStyle='#0a1630';g.fillRect(x,y,3,1);
+   g.fillRect(x-1,y+flap,1,1);g.fillRect(x+3,y+flap,1,1)
+  }
+ }
+ g.restore();
+ g.save();g.globalCompositeOperation='lighter';
+ moonlight.gleam(g,97,15,16+3*Math.sin(t*1.2),'#74dfff48');
+ for(const [x,y] of [[27,60],[31,65],[34,67],[105,96],[168,29],[173,25],[176,29],[277,30]]){
+  const n=Math.sin(t*9+x)+Math.cos(t*6+y);
+  const u=Math.round(Math.sin(t*4+y)*.68);
+  moonlight.gleam(g,x,y,9+n,'#ffa21973');
+  g.fillStyle='#fd6729';g.fillRect(x+u,y-3-Math.round(n*.6),1,3);
+  g.fillStyle='#ffcb6b';g.fillRect(x,y-1,1,2)
+ }
+ for(let i=0;i<11;i++){
+  const h=Math.round(5+11*Math.sin(i*Math.PI/10)+3*Math.sin(t*7+i*2)+2*Math.cos(t*11+i));
+  for(let j=0;j<h;j++){
+   g.fillStyle=j<h*.4?'#ffe94ba0':'#ff660c82';
+   g.fillRect(34+i*2+Math.round(Math.sin(j*.28-t*6+i)*j*.12),120-j,j<h*.63?2:1,1)
+  }
+ }
+ for(let i=0;i<16;i++){
+  g.globalAlpha=.12+.08*Math.sin(t*6+i);
+  g.fillStyle='#ffaf47';g.fillRect(Math.floor(30+Math.sin(7*i+t)*8),139+i*2,16+i%11,1)
+ }
+ g.restore()
+}
+
 function atmosphere(g,room,t){
   function light(x,y,r,color,strength){
     const glow=g.createRadialGradient(x,y,0,x,y,r);
@@ -74,9 +140,15 @@ function atmosphere(g,room,t){
   }
   g.save();
   g.globalCompositeOperation='lighter';
-  const lanterns={hall:[[68,68],[246,82],[350,94],[390,95],[183,76]],dock:[[85,76],[43,119]],loft:[[44,42],[333,45],[117,91]]};
+  const lanterns={hall:[[55,67],[65,67],[92,80],[141,74],[190,80],[253,81],[245,14],[350,90],[393,90]],dock:[[85,76],[43,119]],loft:[[44,42],[333,45],[117,91]]};
+  if(room==='hall')hearthRoom(g,t);
   for(const [x,y] of lanterns[room]){
-    light(x,y,22,'#ff912a',.26+.07*Math.sin(t*5+x)+.03*Math.sin(t*12));
+    const flicker=.12*Math.sin(t*5+x)+.08*Math.sin(t*12+y)+.06*Math.sin(t*2+x);
+    light(x,y,22,'#ff912a',.31+flicker);
+    if(room==='hall'){
+      light(x,y,7,'#ffbd44',.46+flicker*1.6);
+      if(t&&Math.sin(t*1.4+x)>.75)star(x,y-2,.94)
+    }
   }
   if(room==='dock'){
     light(262,18,30,'#5cf5ff',.14+.04*Math.sin(t));

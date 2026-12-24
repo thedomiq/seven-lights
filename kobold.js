@@ -216,28 +216,40 @@ const kobold=(()=>{
   area.replaceChildren(author,label,shelf,desc,leave);
   select(ids[0]);area.parentElement.scrollTop=0;music.effect('chest')
  }
- function lizard(g,x,y,t){
+ function lizard(g,x,y,t,actor){
   const {r,line,disc,poly}=relics.tools(g);
   const dark='#172037',deep='#176458',leaf='#24ba87',lime='#93ed83',cream='#ffefad';
-  g.save();g.translate(Math.round(x)-30,Math.round(y)-40);g.scale(2,2);
-  disc(15,18,14,'#140f295e',2);
-  // A curling tail with a travelling ripple, behind the haunches.
+  const running=actor?.walk,phase=(actor?.pawDistance||0)*Math.PI/13;
+  g.save();g.translate(Math.round(x),Math.round(y));g.scale(actor?.dir===-1?-1:1,1);g.translate(-16,-20);
+  disc(15,18,14,'#140f2966',2);
+  // Opposite pairs land together. The raised foot travels forward on the return stroke.
+  function paw(x,side,near){
+   const a=phase+(side===near?0:Math.PI);
+   const u=x+(near?1:-2)+(running?Math.round(Math.cos(a)*3):0);
+   const v=(near?19:18)-(running?Math.round(3*Math.max(0,Math.sin(a))):0);
+   line(x,14,u,v-1,dark,2);line(x,14,u,v-1,near?leaf:deep);
+   r(u,v-1,4,2,dark);r(u+1,v-1,2,1,near?lime:deep)
+  }
+  paw(12,false,false);paw(21,true,false);
+  const lift=running?Math.round(Math.sin(phase*2)*.9):0;
+  g.translate(0,lift);
   for(const [offset,c] of [[1,dark],[0,deep]]){
    for(let i=0;i<20;i++){
-    const a=3.9-i*.24,d=2+i*.23;
-    const u=Math.round(7+Math.cos(a)*d),v=Math.round(12+Math.sin(a)*d+Math.sin(t*5-i*.17)*(1-i/20));
+    const a=3.9-i*.24,d=2+i*.23,k=i/20;
+    const u=running?Math.round(14*k-2):Math.round(7+Math.cos(a)*d);
+    const v=running?Math.round(14+Math.sin(phase-5*k)*4*(1-k)):Math.round(12+Math.sin(a)*d+Math.sin(t*5-i*.17)*(1-k));
     disc(u,v,(i<7?0:i<15?1:2)+offset,c);
     if(!offset&&i>5)r(u,v-1,2,1,i%5?leaf:lime)
    }
   }
-  for(const u of [12,22]){disc(u,17,2,dark,2);r(u,18,4,2,dark);r(u,18,3,1,lime)}
   disc(17,14,7,dark,5);disc(17,14,6,deep,4);disc(16,13,5,leaf,3);
   disc(19,15,3,cream,2);r(13,12,2,1,lime);r(15,14,1,1,lime);
   disc(13,16,3,dark,2);disc(13,16,2,leaf,1);
+  g.translate(0,-lift);paw(12,false,true);paw(21,true,true);g.translate(0,lift);
   // Sasha's gold clasp and red ribbon.
   poly('#962c47',18,12,10,9,13,12,10,13,17,14);
   line(17,12,22,12,'#e44839',2);r(20,13,2,2,gold);r(20,13,1,1,cream);
-  g.translate(0,Math.round(Math.sin(t*4)*.65)-1);
+  g.translate(0,running?2:Math.round(Math.sin(t*4)*.65)-1);
   for(const u of [15,18,21]){
    poly(dark,u-2,7,u-3,-1,u+3,6);poly('#ff8543',u-1,6,u-2,1,u+2,6)
   }
@@ -250,7 +262,7 @@ const kobold=(()=>{
    disc(22,6,3,dark,4);disc(22,6,2,gold,3);r(22,4,2,5,dark);
    r(21,4,2,2,'#ffffee');r(23,8,1,1,cream)
   }
-  if(t%2.1>1.82){r(28,11,4,1,'#ff7383');r(32,10,1,1,'#ffabb2');r(32,12,1,1,'#ffabb2')}
+  if(!running&&t%2.1>1.82){r(28,11,4,1,'#ff7383');r(32,10,1,1,'#ffabb2');r(32,12,1,1,'#ffabb2')}
   g.restore()
  }
  function motes(g,x,y,p){
