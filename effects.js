@@ -52,7 +52,7 @@ const loftPanes=(()=>{
   return panes
 })();
 
-function atmosphere(g,room,t,solved){
+function atmosphere(g,room,t){
   function light(x,y,r,color,strength){
     const glow=g.createRadialGradient(x,y,0,x,y,r);
     glow.addColorStop(0,color);
@@ -97,14 +97,6 @@ function atmosphere(g,room,t,solved){
     }
     const phase=t%9;
     if(phase<1.2)for(let k=0;k<14;k++)star(Math.round(268-phase*58+k),Math.round(26+phase*40-k*.7),(1-k/14)*Math.sin(phase*Math.PI/1.2));
-    if(solved){
-      g.strokeStyle='#ffde8d99';
-      g.beginPath();
-      for(const [x,y] of [[206,73],[252,43],[229,21],[206,43],[252,43],[252,73],[206,73],[206,43],[252,73]]){
-        g.lineTo(x,y);star(x,y,1);
-      }
-      g.stroke()
-    }
   }else{
     light(44,139,56,'#ff641c',.19+Math.sin(t*5)*.045);
     for(let i=0;i<42;i++){

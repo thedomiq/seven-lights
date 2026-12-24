@@ -84,7 +84,7 @@ const WorldArt=(()=>{
  function draw(room,objects,hero,t,s,mark,catAwake,escape){
   g.clearRect(0,0,400,208);
   const celebrating=s.gifts.length===7;
-  atmosphere(g,room,t,s.lenses===3&&!celebrating);
+  atmosphere(g,room,t);
   if(celebrating)celebration.draw(g,room,t);
   if(room==='hall'){
    decor.rug();
@@ -116,7 +116,7 @@ const WorldArt=(()=>{
    r(331,135,18,2,'#170f1d99');
    mechanic.machine(g,340,136,t)
   }
-  const cast=objects.filter(o=>['kobold','vespera','smith','mage','sailor','cat','goblin'].includes(o.id));
+  const cast=objects.filter(o=>['kobold','vespera','smith','raccoon','sailor','cat','goblin'].includes(o.id));
   for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
    if(a===hero&&hero.fall)actors.stumble(g,a.x,a.y,hero.dir,hero.fall);
    else if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t);
@@ -131,10 +131,10 @@ const WorldArt=(()=>{
     if(a.id==='cat')decor.manuscript(a.x,a.y,t,cat,s.gifts.includes(6),catAwake,hero.x);
     if(a.id==='smith')decor.workbench(a.x,a.y,t);
     if(a.id==='sailor')decor.counter(a.x,a.y,t);
-    if(a.id==='mage')decor.astronomer(a.x,a.y,t,s.lenses===3);
-    const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,mage:4,sailor:2}[a.id];
+    if(a.id==='raccoon')paketych.draw(g,a.x,a.y,t);
+    const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,raccoon:4,sailor:2}[a.id];
     if(!s.gifts.includes(index)){
-     const y=a.y-(a.id==='mage'?65:a.id==='sailor'?43:60)+Math.round(Math.sin(t*3));
+     const y=a.y-(a.id==='raccoon'?63:a.id==='sailor'?43:60)+Math.round(Math.sin(t*3));
      g.fillStyle='#422731';g.beginPath();g.arc(a.x,y,5,0,7);g.fill();
      r(a.x-1,y-3,2,4,'#ffda78');r(a.x-1,y+2,2,1,'#ffda78')
     }
@@ -159,7 +159,7 @@ const WorldArt=(()=>{
   for(const x of [10,15,20]){r(x,10,1,5,edge);r(x+1,11,2,1,edge);r(x-1,13,1,1,edge)}
   r(6,17,19,3,'#932c41');r(12,16,8,6,'#ad283a');r(13,15,6,8,'#da4340');
   r(14,17,4,4,gold);r(15,18,2,2,'#ac303b');break;
- case 4:p([[5,7],[8,7],[12,21],[18,23],[23,18],[25,6],[28,6],[26,21],[20,28],[11,27]],gold);for(let i=0;i<3;i++)r(12+i*4,9,1,12,'#f7ddae');break;
+ case 4:paketych.icon(pen);break;
  case 5:
   for(let i=0;i<7;i++)for(const x of [4+i*1.6,26-i*1.6])r(x,2+i*1.65,2,2,i%2?edge:gold);
   for(const [w,h,color] of [[11,10,edge],[10,9,gold],[8,8,'#492456'],[6,7,'#9960db'],[4,5,'#d7adff']])

@@ -38,7 +38,7 @@ const finale=(()=>{
   const seats=[
     ['smith','Мастер','Саша, не засиживайся на одной работе триста лет. Проверено лично!',25],
     ['plush','Плюшевая ящерка с бантом',null,86],
-    ['mage','Звездочётка','Загадывай желание! Я придержу звезду.',135],
+    ['raccoon',paketych.name,'Саша, с днём рождения! Пусть всё в жизни складывается. А если нет, скомкай и засунь как есть!',132],
     ['cat',wizardName,'Саша, за твой смех! А я, если что, не смеялся. Я мурлыкал. Мур-р-р!',166],
     ['hero','Саша','За нашу партию! И за то, что сундук всё-таки не мимик!',225],
     ['sailor','Штурман','Все кружки на абордаж! За Сашу!',266],
@@ -48,6 +48,8 @@ const finale=(()=>{
   const smithKeys=['smith','smith-turbine','smith-story'];
   let smithTurn=0,guardName,guardAt=Infinity;
   const lines={
+    'raccoon-blue':'За Сашу! Я бы тебе и синий подарил… Хотя нет. Давай просто обнимемся!',
+    'raccoon-cake':'Саша, торт с собой завернуть? Пакет у тебя уже есть. А в нём ещё один.',
     'smith-turbine':'Саша, пусть всё чинится с первого раза! А что не чинится — тому выдадим турбину!',
     'smith-story':'За Сашу! И за то, чтобы у каждого из нас была собственная сюжетная ветка!',
     'cat-book':'Саша, открой мою книгу наугад. Если там шерсть, это закладка.',
@@ -63,6 +65,7 @@ const finale=(()=>{
     'hero-plush':'Кто-нибудь видел кобольда? Хочу сказать ему спасибо за ящерку.'
   };
   const variants={
+    raccoon:['raccoon','raccoon-blue','raccoon-cake'],
     cat:['cat','cat-book','cat-pages'],
     goblin:['goblin','goblin-bag','goblin-sale'],
     hero:['hero','hero-party','hero-plush'],
@@ -83,7 +86,7 @@ const finale=(()=>{
   }
   const order=[3,5,0,2,6,7,4];
   let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
-  // The other two seats still use their original browser voices.
+  // The navigator still uses the browser voice.
   const recordings=new Map();
   let currentClip=null;
   function preloadVoices(){
@@ -150,7 +153,8 @@ const finale=(()=>{
     const length=recordings.get(key)?.duration;
     next=elapsed+Math.max(4.5,Number.isFinite(length)?length+.55:0);
     if(id==='smith'&&guardName)guardAt=next-.15;
-    if(id==='all'){music.reward();music.effect('applause')}
+    if(id==='raccoon')music.effect('crinkle');
+    else if(id==='all'){music.reward();music.effect('applause')}
     else if(id==='cat'){if(!currentClip)music.effect('purr')}
     else if(id!=='goblin')music.effect('sailor');
   }
@@ -438,6 +442,7 @@ const finale=(()=>{
       g.beginPath();g.rect(x-23,tableY-56,46,57);g.clip();
       if(id==='hero'&&fall)actors.stumble(g,x,tableY+14,1,fall,true);
       else if(id==='hero'&&spell?.lizard)kobold.lizard(g,x,tableY,t);
+      else if(id==='raccoon')paketych.draw(g,x,y+2,t,'party');
       else if(id==='smith')mechanic.master(g,x,y,t,'party');
       else if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
       else if(id==='vespera')vespera.draw(g,x,y,t,true);

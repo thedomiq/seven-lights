@@ -64,7 +64,6 @@ dialog li{text-align:left;padding:10px 0;border-bottom:1px solid #734c4288}
 .puzzle.fire button{font:28px Georgia;flex:1;padding:14px 0}
 .puzzle button.lit{background:#f4bd6f;color:#3e221d;box-shadow:0 0 15px #fd962b66}
 .cargo{flex-wrap:wrap}.cargo div{width:46%;border:1px solid #81735b;padding:10px;border-radius:8px;color:#ffcf80}.cargo div button{display:block;margin:6px auto;width:100%}.cargo button:disabled{opacity:.64;cursor:default}
-.stars{position:relative;aspect-ratio:1.8;background:#182439;border-radius:12px}.stars canvas{width:100%;height:100%}.stars button{position:absolute;transform:translate(-50%,-50%);padding:0;width:33px;height:33px;border-radius:50%;font-size:21px;color:#f9d79d}
 #content>button{margin:4px;font-size:14px}.take:hover{color:#322a22}
 @media(max-width:680px){.speech{font-size:11px;padding:4px 7px;max-width:65%}.speech b{font-size:11px}.brand{gap:4px}.tools button{padding:6px}.viewport{overflow:hidden}}
 .paper{white-space:pre-line;text-align:left;background:#f8dfaf;color:#422c29;padding:16px;border:3px double #b98955;border-radius:4px;font:18px/1.4 Georgia,serif}
@@ -369,3 +368,19 @@ dialog:has(.workshop){width:min(680px,97vw);padding:20px clamp(10px,3vw,26px);ba
  .socket b{font-size:14px}.socket small{font-size:11px}.socket canvas,.parts canvas{width:29px}
  .mechanic-note{font-size:15px;min-height:3.75em}
 }
+
+.bag-sort .smooth,.spill canvas{display:block;width:100%;margin:12px auto}
+.bag-sort .smooth{padding:0;touch-action:none;cursor:grab;overflow:hidden}
+.bag-sort .smooth:disabled{opacity:1;cursor:default}
+.smooth canvas{display:block;width:100%}
+.bag-sort div{display:flex;gap:8px;justify-content:center}
+.bag-sort div button{padding:9px;font-size:15px}
+.spill p,.bag-sort p{font:18px/1.35 Georgia;color:#ffdfaa}
+.spill canvas{max-width:330px}
+dialog:has(.observatory){width:min(96vw,640px);padding:24px 12px 10px;background:radial-gradient(ellipse,#1c1c38,#100f20 67%,#392335);overflow:hidden auto}
+.observatory canvas{display:block;touch-action:none;cursor:grab;width:min(81vw,64svh,530px);margin:10px auto;outline:none;border-radius:50%}
+.observatory canvas:active{cursor:grabbing}
+.observatory div{display:flex;align-items:center;justify-content:center;gap:10px}
+.observatory button{font:30px Georgia;color:var(--gold);padding:0;width:44px;height:44px}
+.observatory h2{width:min(52vw,280px);font-size:clamp(18px,4vw,27px);margin:0}
+.observatory p{margin:9px auto;font:15px Georgia;color:#ddc3a9}

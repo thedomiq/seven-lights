@@ -228,16 +228,5 @@ function tavernArt(g, rect, polygon) {
     }
   }
 
-  function astronomer(x,y,t,solved){
-    actors(g,'mage',x,y,t,false,1);
-    const cx=x+25,cy=y-34+Math.round(Math.sin(t*2)*2);
-    for(let i=0;i<5;i++){
-      const angle=t*.9+i*Math.PI*2/5;
-      const sx=cx+Math.round(Math.cos(angle)*10),sy=cy+Math.round(Math.sin(angle)*7);
-      rect(sx-1,sy,3,1,'#ffdc84');rect(sx,sy-1,1,3,'#fffbb0');
-    }
-    rect(cx-2,cy-2,5,5,solved?'#ffcd71':'#92e2fc');
-    rect(cx-1,cy-1,2,2,'#ffffff');
-  }
-  return {rug,table,mug,candle,manuscript,counter,workbench,astronomer};
+  return {rug,table,mug,candle,manuscript,counter,workbench};
 }

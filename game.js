@@ -78,11 +78,11 @@
   collectorButton.lastElementChild.style.setProperty('--anchor',pose.x/4+'cqw')
  }
  const rooms={
- hall:[spot('kobold',kobold.name,335,191,78,58),spot('smith','Мастер',77,145,54,51),spot('sailor','Штурман',151,103,40,39),spot('cat',wizardName,243,154,47,54),spot('up','В мансарду',302,133,56,89),spot('out','На причал',371,130,38,64)],
+ hall:[spot('kobold',kobold.name,335,191,78,58),spot('smith','Мастер',77,145,54,51),spot('sailor','Штурман',151,103,40,39),spot('cat',wizardName,243,154,47,54),spot('up','В мансарду',306,104,43,61),spot('raccoon',paketych.name,296,158,36,51),spot('out','На причал',371,130,38,64)],
  dock:[collector,spot('back','В таверну',43,134,48,66),spot('boat','Переправа',197,135,66,50),spot('ship','Парусник',353,119,80,86)],
- loft:[spot('vespera','Веспера',169,148,40,59),spot('back','В таверну',36,138,64,43),spot('chart','Атлас',122,112,46,26),spot('scope','Телескоп',293,130,56,81),spot('sky','Ночное небо',219,86,84,76),spot('mage','Звездочётка',227,151,35,60)]
+ loft:[spot('vespera','Веспера',169,148,40,59),spot('back','В таверну',36,138,64,43),spot('chart','Атлас',122,112,46,26),spot('scope','Телескоп',293,130,56,81),spot('sky','Ночное небо',219,86,84,76)]
  };
- const initial={pages:[],edited:0,room:'hall',cargo:false,chart:false,lenses:0,gifts:[],jobs:[],pending:[]};
+ const initial={pages:[],edited:0,room:'hall',cargo:false,gifts:[],jobs:[],pending:[]};
  const key='tavern-point-click-v2';let s=structuredClone(initial);
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&rooms[saved.room]&&['jobs','gifts','pending'].every(k=>Array.isArray(saved[k])))s={...s,...saved}}catch{}
  if(s.memory?.rolls)delete s.memory.rolls;
@@ -105,6 +105,10 @@
  if(!s.mechanicVersion){
   for(const field of ['gifts','jobs','pending'])s[field]=s[field].filter(id=>id!==0);
   delete s.forge;s.mechanicVersion=1
+ }
+ if(!s.paketychVersion){
+  for(const field of ['gifts','jobs','pending'])s[field]=s[field].filter(id=>id!==4);
+  delete s.lenses;delete s.chart;s.paketychVersion=1
  }
  // Older completed saves always opened at the banquet.
  s.atTable=s.gifts.length===7 && (s.atTable!==false||s.room==='hall');
@@ -180,7 +184,7 @@
   cancel.onclick=closeModal;
   confirm.onclick=()=>{
    closeModal();
-   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1,koboldVersion:1,mechanicVersion:1};
+   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1,koboldVersion:1,mechanicVersion:1,paketychVersion:1};
    departure=null;vanishing=null;spell=null;
    meeting=false;patrolTime=0;goodbye=0;collector.x=272;
    highlight=false;
@@ -203,6 +207,9 @@
   const item=gifts[index],content=$('content');content.replaceChildren();$('dismiss').hidden=fresh;
   const pic=node('div',undefined,'relic'+(fresh?' bestow':''));pic.append(WorldArt.icon(index));
   content.append(node('small',fresh?'✦  ПОЛУЧЕН ПОДАРОК':'ТВОЙ ПОДАРОК'),pic,node('h2',item.name));
+  if(fresh&&index===4){
+   pic.hidden=true;paketych.spill(content,node,reduced,true)
+  }
   if(item.wish)content.append(node('p',item.wish,'wish-text'));
   content.append(node('p',item.author,'credited'));
   if(index===0){
@@ -227,7 +234,8 @@
    $('modal').scrollTop=0
   }
   if(fresh){const take=node('button','Положить в сумку','take');take.onclick=()=>{
-    const origin=pic.getBoundingClientRect();
+    if(index===4)paketych.stop();
+    const origin=(pic.hidden?content.querySelector('.spill canvas'):pic).getBoundingClientRect();
     s.gifts.push(index);s.pending.shift();save();belt();spots();sound('bag');
     if(!reduced.matches)flyGift(WorldArt.icon(index),origin,$('bag'));
     if(s.pending.length)giftCard(s.pending[0],true);else{$('dismiss').hidden=false;closeModal();
@@ -284,6 +292,11 @@
      unlock.onclick=()=>kobold.open(s,node,area,save,()=>{tasted.clear();inventory(1)},drink);
      detail.append(unlock)
     }else{
+     if(item.id===4){
+      const open=node('button','Открыть пакет','take');
+      open.onclick=()=>paketych.unpack(area,node,()=>inventory(4),reduced);
+      detail.append(open)
+     }
      const read=node('button',item.id===6?'Открыть книгу':item.id===3?'Развернуть свиток':'Прочесть поздравление','take');
      read.onclick=()=>giftCard(item.id,false);
      detail.append(read)
@@ -307,9 +320,9 @@
  [0,'Вакансия открыта',s.guard?'Мастер приготовил подарок.':s.workshop?.fixed?'Стражник ждал, как его назовут.':'На верстаке у камина дожидался первой смены механический стражник.'],
  [2,'Достать посылку',s.cargo?'Все целы. За стойкой об этом пока не знают.':'Лиса, гусь и зерно на том берегу. Верёвка от лодки тянется к вороту.'],
  [3,'Угадай игру',goblin.hint(s.quiz)],
- [4,'Настроить небосвод',s.lenses===3?'Над мансардой сияет знак, которого так ждала звездочётка.':'В атласе у звёзд есть нити. В телескопе они почему-то пропали.']
+ [4,'Всё сложится',s.packed===4?'Пакетыч придержал для Саши самый большой пакет.':'У подножия лестницы шуршала стопка пакетов. Разобрано '+(s.packed||0)+' из 4.']
  ]}
- $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У камина что-то тикало. Кто-то шепнул «Только не красное».',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'В мансарде до сих пор горит свет.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
+ $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У камина что-то тикало. Кто-то шепнул «Только не красное».',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'Кто-то у лестницы шуршит громче всех в таверне.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
  const credits=node('details');
  credits.append(node('summary','Озвучка и фоновые записи'));
  for(const [text,url] of [
@@ -342,7 +355,8 @@
   const portrait=node('canvas',undefined,'speaker-art');
   portrait.width=48;portrait.height=36;
   const g=portrait.getContext('2d');
-  if(who===kobold.name)kobold.portrait(g);
+  if(who===paketych.name)paketych.draw(g,24,54,1,'portrait',1);
+  else if(who===kobold.name)kobold.portrait(g);
   else if(who===goblin.name)goblin.draw(g,25,53,1,0,true);
   else if(who==='Мастер')mechanic.master(g,24,50,0,'portrait');
   else if(who==='Веспера')vespera.draw(g,24,58,8,true);
@@ -437,7 +451,7 @@
    break
   }
   return npc(2,'Штурман',s.cargo,'На том берегу лиса, гусь и мешок зерна. А я тут сижу и гадаю, кого к утру недосчитаюсь…','Вся команда в сборе! Даже зерно цело.');
- case 'mage':return npc(4,'Звездочётка',s.lenses===3,'Вчера у Путника ещё был дом. А сегодня одна крыша, да и та осталась лишь на бумаге.','Теперь даже комета найдёт дорогу к нам!');
+ case 'raccoon':return paketych.talk(s,{dialogue,node,area:$('content'),close:closeModal,award,save,refresh:spots,reduced});
 
  case 'goblin':
   if(!s.jobs.includes(3))s.jobs.push(3);
@@ -459,9 +473,9 @@
   openModal();break;
  case 'ship':say('Такой корабль здесь сядет на мель. А куда ведёт канат от ворота?');break;
  case 'boat':if(s.cargo)say('Все на берегу.');else puzzle('cargo',()=>{s.cargo=true;save();spots();say('Кажется, гусь успел дать лисе имя.')});break;
- case 'chart':s.chart=true;narrate('Саша','В атласе знак похож на домик. Начинать нужно с угла, где сходятся три нити. Посмотрю в телескоп.');break;
- case 'sky':say('Сквозь стекло видны отдельные звёзды. В телескоп можно разглядеть связи.');break;
- case 'scope':if(!s.chart)say('Где-то я уже видела эти звёзды… На странице с загнутым уголком?');else if(s.lenses===3)say('Знак путника снова сияет.');else puzzle('stars',()=>{s.lenses=3;save();spots();say('Так вот какой дом она искала!')});break;
+ case 'chart':say('Кот, Корона, Корабль… Кто-то дорисовал в атласе пакет с ручками.');break;
+ case 'sky':say('За окном мелькнул звёздный хвост. Интересно, в телескоп усы видно?');break;
+ case 'scope':return telescope($('content'),node,openModal,reduced);
  case 'cat':
   if(s.gifts.includes(6)){narrate(wizardName,'Я не смеялся. Это усы дрожат от концентрации.');break}
   if(!s.jobs.includes(6)){
@@ -481,7 +495,7 @@
   break;
  }save()
  }
- const guestIds=new Set(['kobold','vespera','mage','sailor','smith','cat','goblin']);
+ const guestIds=new Set(['kobold','vespera','raccoon','sailor','smith','cat','goblin']);
  const pages={hall:[190,106],dock:[126,170],loft:[337,157]};
  function objects(){
   const local=rooms[s.room].filter(o=>s.gifts.length===7?!guestIds.has(o.id):(o.id!=='goblin'||!s.gifts.includes(3))&&(o.id!=='kobold'||!s.gifts.includes(1)));
@@ -498,7 +512,7 @@
  }
  const approaches={
   kobold:[293,191],smith:[118,157],guard:[316,153],cat:[183,168],sailor:[118,153],
-  vespera:[142,156],mage:[191,157],scope:[294,154],sky:[188,158],up:[315,149]
+  vespera:[142,156],raccoon:[268,190],scope:[294,154],sky:[188,158],up:[317,151]
  };
  function go(x,y,cb){
   meeting=false;goodbye=0;
@@ -596,10 +610,10 @@
   }
   if(loft){
    if(!has(5)&&!active(5))return 'У окна сидела незнакомка. Уже десять минут она читала одну страницу. Вверх ногами.';
-   if(has(4))return 'Между звёздами теперь светился маленький домик. Внизу, под половицами, звенели кружки.';
-   if(s.lenses===3)return 'Звездочётка опустила перо. В стекле её очков отразилась знакомая крыша.';
-   if(s.chart)return 'Саша оторвалась от атласа. В окуляре телескопа дрожали те же пять огоньков.';
-   return 'Сквозняк листал звёздный атлас. Всякий раз книга открывалась на одной и той же странице.';
+
+   return 'Латунный телескоп тихо поскрипывал. За стеклом кто-то стряхивал с усов звёздную пыль.';
+
+
   }
   if(active(6)&&s.pages.length===3)return 'Мурций приоткрыл один глаз. Из сумки Саши доносились три сдавленных смешка.';
   if(!has(0)&&s.guard)return 'У двери новенький стражник тихо повторял своё имя.';
@@ -611,7 +625,7 @@
    :'Над лестницей мелькнул белый уголок. Сверху донёсся сдавленный смешок.';
   if(!has(3)&&(s.quiz||s.gifts.length===6))return 'За дверью у причала кто-то бормотал про скидки. Потом звякнула монетка и послышался хохот.';
   if(!has(5)&&s.gifts.length===6)return 'Вверху шелестели страницы. Незнакомка у окна в мансарде явно кого-то ждала.';
-  if(!has(4)&&has(0)&&has(2))return 'С верхнего этажа на стол упала крошечная звезда. Мурций смахнул её лапой.';
+  if(!has(4)&&(has(0)||s.jobs.includes(4)||s.gifts.length===6))return 'Под лестницей зашуршало. Из кармана полосатого незнакомца выглядывало что-то синее.';
   if(!has(6)&&s.gifts.length)return 'Кот в шляпе спал на раскрытой книге. Время от времени его усы подозрительно подрагивали.';
   if(!has(2)&&s.gifts.length)return 'За стойкой моряк тихонько спорил с картой. Судя по его лицу, карта побеждала.';
   if(!has(0)&&s.gifts.length)return 'У камина что-то звякнуло. По полу покатилась шестерёнка.';

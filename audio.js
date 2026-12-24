@@ -296,6 +296,7 @@ const music=(()=>{
       case 'up':foot();foot(.18);foot(.37);return;
       case 'out':case 'back':play('latch',.36);play('door',.32,0,.92,.16);return;
       case 'page':case 'chart':case 'journal':play('page',.48,0,.85+Math.random()*.33);return;
+      case 'crinkle':case 'raccoon':play('cloth',.4,0,1.3);play('page',.25,0,1.12,.06);return;
       case 'bag':play('bag',.47,0,1.15);play('gold',.17,0,.93,.14);return;
       case 'dice':if(i===0)play('dice',.74,0,.85+Math.random()*.18);return;
       case 'fire':{const amp=play('fire',.32,-.57,1.12,0,buses.hall);amp.gain.setTargetAtTime(0,ctx.currentTime+.35,.36);return}
