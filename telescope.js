@@ -31,14 +31,14 @@ function telescope(area,node,open,reduced){
   bg.globalAlpha=rand()**3*.76+.08;bg.fillStyle=i%4?'#b4d7ff':'#ffe3bd';bg.fillRect(x,y,1,1);
   if(i<220)stars.push([x,y,rand()*6])
  }
- const turn=d=>{target=(Math.round(target/pitch)+d)*pitch;music.effect('latch')};
+ const turn=d=>{target=(Math.round(target/pitch)+d)*pitch};
  for(const d of [-1,1]){
   const b=node('button',d<0?'‹':'›');b.setAttribute('aria-label',d<0?'Повернуть влево':'Повернуть вправо');b.onclick=()=>turn(d);
   nav.append(b);if(d<0)nav.append(label)
  }
  shell.append(node('small','ЗВЁЗДНАЯ МАНСАРДА'),lens,nav,node('p','Потяни небо или поверни телескоп стрелками.'));
  area.replaceChildren(shell);open();area.parentElement.scrollTop=0;lens.focus({preventScroll:true});
- shell.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}};
+ const keydown=e=>{if(shell.isConnected&&modal.open&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}};
  lens.onpointerdown=e=>{grab=e.clientX;lens.setPointerCapture(e.pointerId);target=angle};
  lens.onpointermove=e=>{if(grab!==null){angle=target+=(grab-e.clientX)*H/lens.clientWidth;grab=e.clientX}};
  lens.onlostpointercapture=()=>{grab=null};
@@ -47,11 +47,18 @@ function telescope(area,node,open,reduced){
   halo(g,x,y,r*3,c+'88');g.fillStyle=c;
   g.fillRect(x-r,y,2*r+1,1);g.fillRect(x,y-r,1,2*r+1);g.fillStyle='#fffef1';g.fillRect(x-1,y-1,3,3)
  }
- const start=performance.now();
+ const start=performance.now(),sound=music.observatory(),modal=shell.closest('dialog');
+ let previous=0,lastTime=start,lastMeteor=-1;
+ window.addEventListener('keydown',keydown);
+ modal.addEventListener('close',()=>{window.removeEventListener('keydown',keydown);sound.close()},{once:true});
  function frame(now){
-  if(!shell.isConnected||!shell.closest('dialog').open)return;
-  const t=reduced.matches?0:(now-start)/1000;
-  angle+=(target-angle)*(reduced.matches?1:.14);
+  if(!shell.isConnected||!modal.open)return;
+  const t=reduced.matches?0:Math.max(0,now-start)/1000;
+  const dt=Math.max(.001,Math.min(.08,(now-lastTime)/1000));
+  angle+=(target-angle)*(reduced.matches?1:1-Math.exp(-9*dt));
+  const speed=(angle-previous)/dt;
+  if(Math.abs(speed)>6)sound.turn(speed);
+  previous=angle;lastTime=now;
   const nearest=Math.round(angle/pitch),idx=(nearest%signs.length+signs.length)%signs.length;
   const caption=Math.abs(angle-nearest*pitch)<76?signs[idx][0]:'Млечный путь';
   if(label.textContent!==caption)label.textContent=caption;
@@ -71,9 +78,12 @@ function telescope(area,node,open,reduced){
    [...points,...extras].forEach(([u,v],j)=>star(u,v,Math.round(3.3+Math.sin(j+t*2)),['#ffe2a0','#99ffff','#f5c2ff'][Math.floor(t+j)%3]));
    g.restore()
   });
-  const a=(t+.3)%3.7;
+  const cycle=Math.floor((t+.3)/3.7),a=(t+.3)%3.7;
   if(a<1.1&&!reduced.matches){
-   const x=109-a*211,y=-96+112*a+Math.sin(Math.floor((t+.3)/3.7)*3.6)*38;
+   const x=109-a*211,y=-96+112*a+Math.sin(cycle*3.6)*38;
+   if(lastMeteor!==cycle&&x*x+y*y<113*113){
+    sound.meteor(cycle);lastMeteor=cycle
+   }
    for(let j=0;j<36;j++){g.globalAlpha=(1-j/36)**2;g.fillStyle='#cdf6ff';g.fillRect(x+j*1.7,y-j*.9,2,1)}
    g.globalAlpha=1;star(x,y,3,'#fff2bb')
   }

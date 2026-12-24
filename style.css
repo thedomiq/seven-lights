@@ -266,8 +266,11 @@ dialog:has(.ritual){width:min(510px,96vw);padding:28px 20px 20px;background:radi
 .responses button:hover{border-color:var(--gold)}
 .ritual .passed{color:#ffe28d}
 .ritual .failed{color:#ff9087}
-.candle-controls{display:flex;gap:5px;justify-content:center}
-.candle-controls button{padding:9px 7px}
+dialog:has(.shadow-board){width:min(630px,96vw);padding:24px 12px 10px}
+.ritual .shadow-board{touch-action:none;width:min(100%,76svh);height:auto;max-height:none;margin:auto;outline-offset:2px;cursor:grab}
+.ritual:has(.shadow-board)>p{margin:8px auto;font-size:clamp(15px,2.7vw,18px)}
+.ritual .shadow-board+p{color:var(--gold)}
+
 #spots [data-object=ember]{z-index:2}
 .approval{display:block;color:#ffbacc;letter-spacing:.03em;margin:8px 0;font:italic 16px Georgia;animation:show .45s ease-out}
 @media(prefers-reduced-motion:no-preference){

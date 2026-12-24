@@ -85,16 +85,7 @@ const kobold=(()=>{
  function portrait(g){
   g.save();g.scale(1.19,1.19);g.translate(-32,-.4);paint(g,1.3);g.restore()
  }
- function chest(){
-  const c=canvas(32),g=c.getContext('2d');
-  const r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
-  r(2,9,28,18,ink);r(5,6,22,23,ink);r(4,10,24,15,shade);r(6,8,20,6,red);
-  r(5,9,22,2,'#ee9353');r(4,15,24,3,ink);r(4,19,24,1,rust);
-  for(const x of [6,23]){r(x,7,3,20,'#b57639');r(x,8,2,6,gold);r(x,19,2,6,gold)}
-  r(3,14,26,1,gold);r(4,25,24,2,'#ab6637');r(12,13,8,9,ink);r(13,14,6,7,gold);
-  r(14,15,4,4,'#83369a');r(15,15,2,2,'#ffc4ff');
-  return c
- }
+ function chest(){return relics.icon(1)}
  const art=canvas(80),box=chest();
  let last=-1;
  function draw(g,x,y,t,fade=0){
@@ -119,8 +110,22 @@ const kobold=(()=>{
   g.restore()
  }
  // Potions are rolled once when the chest is handed over.
+ function slots(loot){
+  if(loot.slots)return loot.slots;
+  // Keep the original stat indices and all active bonuses in old saves.
+  const pool=stats.map((_,i)=>i);
+  const picks=[];
+  while(picks.length<3){
+   const unused=pool.filter(i=>!loot.used.includes(i));
+   const choices=unused.length?unused:pool;
+   const pick=choices[Math.floor(Math.random()*choices.length)];
+   picks.push(pick);pool.splice(pool.indexOf(pick),1)
+  }
+  return loot.slots=[...picks.sort((a,b)=>a-b),loot.lizard]
+ }
  function pack(){
-  return {boost:stats.map(()=>1+Math.floor(Math.random()*3)),used:[],lizard:Math.random()<.5?6:7}
+  const loot={boost:stats.map(()=>1+Math.floor(Math.random()*3)),used:[],lizard:6};
+  slots(loot);return loot
  }
  function bottle(i){
   const c=canvas(32),g=c.getContext('2d'),color=hues[i];
@@ -146,41 +151,40 @@ const kobold=(()=>{
   }))
  }
  function talk(dialogue,handOver){
-  const speak=(line,options,aside)=>dialogue(name,line,options,{aside,illustration:chest()});
+  const speak=(line,options,aside,voice)=>dialogue(name,line,options,{voice,aside,illustration:chest()});
   const promise=()=>speak('Этот сундук ТОЧНО не мимик. Я всю дорогу спал на нём. И, заметь, при мне обе руки.',[
-   ['А почему он дышит?',()=>speak('Это я. Я очень волнуюсь. Там шесть зелий с подписями и ещё два… Ну, у этих подписи съели.',[
+   ['А почему он дышит?',()=>speak('А дышу тут я. Я очень волнуюсь. Там три зелья с подписями и ещё одно… У него подпись съели.',[
     ['Кто съел?',()=>speak('Мы ведь договорились не задавать сундуку лишних вопросов.',[['Забрать сундучок',handOver,'action']],'Из-под крышки донеслось тихое «ик».')],
     ['Ладно. Доверюсь твоим предкам.',handOver]
-   ])],
+   ],null,'kobold-breath')],
    ['Принять сундучок',handOver,'action']
-  ],'Путник пересчитал пальцы. Потом ещё раз.');
+  ],'Путник пересчитал пальцы. Потом ещё раз.','kobold-chest');
   const ancestors=()=>speak('Духи предков сказали, что сегодня очень особенный день. Велели найти Сашу и поделиться. Так что этот загадочный сундучок теперь твой.',[
    ['А что внутри?',promise],['Он случайно не мимик?',promise]
   ]);
-  speak('Я прошёл три перевала. Зашёл на минутку передохнуть, только присел… а тут из кружки голос моей прабабушки!',[
+  speak('Ой! Ты же Саша? Духи предков не ошиблись! Я прошёл три перевала. Зашёл на минутку передохнуть, только присел… а тут из кружки голос моей прабабушки!',[
    ['И что она сказала?',ancestors],['Из кружки? Что ты пьёшь?',()=>speak('Воду. Третий день. Прабабушка проверяет.',[['Так что ей понадобилось?',ancestors]])]
-  ],'Усталый кобольд прислонился к посоху. Сундучок у его ног чуть подвинулся.')
+  ],'Усталый кобольд прислонился к посоху. Сундучок у его ног чуть подвинулся.','kobold-hello')
  }
  function bonus(s,skill){
   const i=({'Ловкость рук':1,'Восприятие':4,'Проницательность':4,'Убеждение':5})[skill];
   return s.elixirs?.used.includes(i)?s.elixirs.boost[i]:0
  }
  function open(s,node,area,save,back,drink){
-  const loot=s.elixirs;
+  const loot=s.elixirs??=pack();
+  const ids=slots(loot);save();
   const shelf=node('div',undefined,'elixirs'),desc=node('div',undefined,'brew');
   const label=node('h2',title);sparkle(label);
   const leave=node('button','В сумку');leave.onclick=back;
-  const names=stats.concat(['Флакон с чешуйкой','Флакон с искрой']);
-  if(loot.lizard===7)[names[6],names[7]]=[names[7],names[6]];
-  // Keep the mystery until the first sip.
+  const names=stats;
   function summary(i){
    if(i<6)return names[i]+' +'+loot.boost[i];
-   if(loot.used.includes(i))return names[i];
-   return i===6?'Бирюзовый флакон':'Сиреневый флакон'
+   return loot.used.includes(i)?'Флакон с чешуйкой':'Загадочное зелье'
   }
   function select(i){
    const used=loot.used.includes(i);
-   [...shelf.children].forEach((b,j)=>{
+   [...shelf.children].forEach((b,index)=>{
+    const j=ids[index];
     b.setAttribute('aria-pressed',j===i);b.setAttribute('aria-label',summary(j));
     b.classList.toggle('sampled',loot.used.includes(j))
    });
@@ -192,7 +196,7 @@ const kobold=(()=>{
     'Мятный холодок обостряет восприятие и проницательность.',
     'Сладкое послевкусие. Даже упрямый собеседник охотнее поддаётся убеждению.'
    ];
-   const note=i<6?lore[i]:used?(i===loot.lizard?'Мир на секунду стал огромным. А хвост оказался удобным!':'Из пробки вырвался целый рой светлячков.'):'Этикетку кто-то старательно обгрыз. Под пробкой что-то шевелится.';
+   const note=i<6?lore[i]:used?'Мир стал огромным. А хвост оказался удобным!':'Этикетку кто-то старательно обгрыз. Под пробкой что-то шевелится.';
    desc.replaceChildren(bottle(i),node('h3',summary(i)),node('p',note));
    if(used&&i<6)desc.append(node('b','Бонус действует до конца игры'),node('br'));
    const sip=node('button',used?'Ещё глоток':'Попробовать','take');
@@ -204,22 +208,50 @@ const kobold=(()=>{
    };
    desc.append(sip)
   }
-  for(let i=0;i<8;i++){
+  for(const i of ids){
    const b=node('button');b.append(bottle(i),node('span',i<6?names[i]:'?'));
    b.onclick=()=>{music.effect('clink');select(i)};shelf.append(b)
   }
   const author=node('small',name);sparkle(author);
   area.replaceChildren(author,label,shelf,desc,leave);
-  select(0);area.parentElement.scrollTop=0;music.effect('chest')
+  select(ids[0]);area.parentElement.scrollTop=0;music.effect('chest')
  }
  function lizard(g,x,y,t){
-  const rows=['                  gggg ','                ggllek ','               glgelggg','              gggggggg ',' gg        ggggggll    ','   ggggggggllllgl      ','      ggllgggggg       ','        g g   g g      ','       gg gg gg gg     '];
-  g.save();g.translate(x-23,y-18);g.scale(2,2);
-  rows.forEach((row,j)=>[...row].forEach((k,i)=>{
-   if(k===' ')return;
-   g.fillStyle=({g:'#47bd96',l:'#d8eb82',e:gold,k:ink})[k];
-   g.fillRect(i,j+(i<8?Math.round(Math.sin(t*12+i*.4)):0),1,1)
-  }));g.restore()
+  const {r,line,disc,poly}=relics.tools(g);
+  const dark='#172037',deep='#176458',leaf='#24ba87',lime='#93ed83',cream='#ffefad';
+  g.save();g.translate(Math.round(x)-30,Math.round(y)-40);g.scale(2,2);
+  disc(15,18,14,'#140f295e',2);
+  // A curling tail with a travelling ripple, behind the haunches.
+  for(const [offset,c] of [[1,dark],[0,deep]]){
+   for(let i=0;i<20;i++){
+    const a=3.9-i*.24,d=2+i*.23;
+    const u=Math.round(7+Math.cos(a)*d),v=Math.round(12+Math.sin(a)*d+Math.sin(t*5-i*.17)*(1-i/20));
+    disc(u,v,(i<7?0:i<15?1:2)+offset,c);
+    if(!offset&&i>5)r(u,v-1,2,1,i%5?leaf:lime)
+   }
+  }
+  for(const u of [12,22]){disc(u,17,2,dark,2);r(u,18,4,2,dark);r(u,18,3,1,lime)}
+  disc(17,14,7,dark,5);disc(17,14,6,deep,4);disc(16,13,5,leaf,3);
+  disc(19,15,3,cream,2);r(13,12,2,1,lime);r(15,14,1,1,lime);
+  disc(13,16,3,dark,2);disc(13,16,2,leaf,1);
+  // Sasha's gold clasp and red ribbon.
+  poly('#962c47',18,12,10,9,13,12,10,13,17,14);
+  line(17,12,22,12,'#e44839',2);r(20,13,2,2,gold);r(20,13,1,1,cream);
+  g.translate(0,Math.round(Math.sin(t*4)*.65)-1);
+  for(const u of [15,18,21]){
+   poly(dark,u-2,7,u-3,-1,u+3,6);poly('#ff8543',u-1,6,u-2,1,u+2,6)
+  }
+  disc(22,7,8,dark,6);disc(22,7,7,leaf,5);disc(22,5,5,lime,3);
+  disc(26,9,5,dark,3);disc(26,9,4,leaf,2);
+  disc(24,11,5,cream,1);line(24,10,29,10,deep);r(28,8,1,1,dark);
+  disc(19,9,2,'#fc9261',1);r(16,7,2,1,lime);
+  if(t%1.85>1.72)r(19,6,6,1,dark);
+  else{
+   disc(22,6,3,dark,4);disc(22,6,2,gold,3);r(22,4,2,5,dark);
+   r(21,4,2,2,'#ffffee');r(23,8,1,1,cream)
+  }
+  if(t%2.1>1.82){r(28,11,4,1,'#ff7383');r(32,10,1,1,'#ffabb2');r(32,12,1,1,'#ffabb2')}
+  g.restore()
  }
  function motes(g,x,y,p){
   g.save();g.globalAlpha=Math.sin(Math.PI*p);

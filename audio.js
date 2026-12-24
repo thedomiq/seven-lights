@@ -102,6 +102,53 @@ const music=(()=>{
     }
     return amp
   }
+  // One moving mechanism per eyepiece. Keep its fader independent of the loft.
+  function observatory(){
+    let bus,motor,source,lastTick=-Infinity;
+    function ready(){
+      if(!ctx||!enabled||document.hidden||!bank)return false;
+      bus??=gain(buses.loft,1);
+      return true
+    }
+    function turn(speed){
+      if(!ready())return;
+      const now=ctx.currentTime,force=Math.min(1,Math.abs(speed)/450);
+      if(!source){
+        const [start,length]=foleyCues.creak[0];
+        source=ctx.createBufferSource();
+        motor=gain(bus,0);
+        source.buffer=bank;source.loop=true;
+        source.loopStart=start;source.loopEnd=start+length;
+        const housing=ctx.createBiquadFilter();
+        housing.type='peaking';housing.frequency.value=880;
+        housing.Q.value=1.1;housing.gain.value=6;
+        source.connect(housing);housing.connect(motor);
+        source.start(now,start+.18)
+      }
+      source.playbackRate.setTargetAtTime(1.65+.74*force+(speed<0?.12:0),now,.04);
+      motor.gain.cancelScheduledValues(now);
+      motor.gain.setTargetAtTime(.16+.23*force,now,.018);
+      motor.gain.setTargetAtTime(0,now+.072,.043);
+      if(now-lastTick>.38){
+        play('latch',.054,Math.sign(speed)*.23,1.35+force*.23,0,bus);
+        lastTick=now
+      }
+    }
+    function meteor(i){
+      if(!ready())return;
+      const amp=play('magic',.115,.28,[1.34,1.49,1.19][i%3],0,bus);
+      // Leave only the light glass notes at the start of the recording.
+      amp.gain.setTargetAtTime(0,ctx.currentTime+.36,.062);
+      bell(1318,.022,.1,bus,.85);bell(1975,.013,.21,bus,.95)
+    }
+    function close(){
+      if(!bus)return;
+      bus.gain.setTargetAtTime(0,ctx.currentTime,.017);
+      source?.stop(ctx.currentTime+.11);
+      const closing=bus;setTimeout(()=>closing.disconnect(),180)
+    }
+    return {turn,meteor,close}
+  }
   function position(x){
     if(x===listenerX)return;
     listenerX=x;
@@ -363,10 +410,10 @@ const music=(()=>{
         (id==='reward'?[523,659,784,1047]:[740,880,1109]).forEach((f,j)=>bell(f,.084,j*.105));break;
       case 'page':case 'chart':case 'journal':
         rustle(1600,.31,.16,0,master,.07);rustle(3200,.24,.1,.11,master,.04);break;
-      case 'boat':case 'scope':
+      case 'scope':wood();break;
+      case 'boat':
         for(let j=0;j<4;j++)rustle(900+j*270,.082,.15,j*.07);
-        if(id==='boat')tone(159,.45,.075,0,81);
-        else bell(1318,.038,.27);break;
+        tone(159,.45,.075,0,81);break;
       case 'ship':bell(415,.09,0,master,2);bell(415,.067,.41,master,2);break;
       case 'rune':wood();tone(pitch(52+i*2),.8,.13,.04);break;
       case 'splash':rustle(535,.89,.28,0,master,.09);rustle(2400,.59,.09,.13);break;
@@ -389,16 +436,38 @@ const music=(()=>{
   document.addEventListener('visibilitychange',sync);
   const button=document.querySelector('#audio');
   button.onclick=()=>{
-    enabled=!enabled;
+    enabled=!enabled;if(!enabled)stopLine();
     start();sync();
     button.textContent=enabled?'♫ Звук':'♫ Выкл.';
     button.setAttribute('aria-pressed',enabled);
     button.setAttribute('aria-label',enabled?'Выключить звуки':'Включить звуки');
     effect('hints')
   };
+  // A new interaction interrupts both the current line and its queued follow-up.
+  let line;
+  function stopLine(){
+    if(!line)return;
+    line.pause();line=null;
+    if(ctx&&buses[room])buses[room].gain.setTargetAtTime(1,ctx.currentTime,.25)
+  }
+  function speakLine(...keys){
+    stopLine();
+    if(!enabled||document.hidden||!keys.length)return;
+    const clips=keys.map(key=>new Audio('voices/quest/'+key+'.mp3?v=cast2'));
+    if(ctx&&buses[room])buses[room].gain.setTargetAtTime(.32,ctx.currentTime,.05);
+    function next(){
+      const clip=line=clips.shift();
+      const done=()=>{if(line===clip)stopLine()};
+      clip.onended=()=>{if(line===clip&&clips.length)next();else done()};
+      clip.onerror=done;
+      clip.play().catch(done)
+    }
+    next()
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLine()});
   function duckHall(talking){
     if(ctx&&room==='hall'&&!birthdayBus)
       buses.hall.gain.setTargetAtTime(talking?.32:1,ctx.currentTime,talking?.06:.28)
   }
-  return {duckHall,enter,position,track,gift,effect,memory,fadeMemory,birthday,birthdayTime,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
+  return {speakLine,stopLine,observatory,duckHall,enter,position,track,gift,effect,memory,fadeMemory,birthday,birthdayTime,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
 })();

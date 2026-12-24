@@ -1,9 +1,8 @@
 // Original pixel sets and actors. Positions use feet as the sprite anchor.
 const WorldArt=(()=>{
  const art=document.querySelector('#art'),g=art.getContext('2d');
- let pen=g;
- const r=(x,y,w,h,c)=>{pen.fillStyle=c;pen.fillRect(Math.floor(x),Math.floor(y),w,h)};
- const p=(a,c)=>{pen.fillStyle=c;pen.beginPath();a.forEach(([x,y],i)=>i?pen.lineTo(x,y):pen.moveTo(x,y));pen.closePath();pen.fill()};
+ const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h)};
+ const p=(a,c)=>{g.fillStyle=c;g.beginPath();a.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()};
  const decor=tavernArt(g,r,p);
  function cat(x,y,t,pose){
   const sprite=[
@@ -147,30 +146,5 @@ const WorldArt=(()=>{
    decor.mug(29,195);
   }
  }
- function icon(index){const c=document.createElement('canvas');c.width=c.height=32;pen=c.getContext('2d');const gold='#f5c46f',edge='#946648',gem='#78b9ad';switch(index){
- case 0:mechanic.fan(pen,0);break;
- case 1:pen.drawImage(kobold.chest(),0,0);break;
- case 2:r(13,3,6,5,gold);p([[8,8],[23,8],[28,14],[26,23],[20,28],[10,27],[4,20],[4,14]],gold);p([[9,11],[21,11],[24,17],[20,24],[11,24],[7,19]],'#43686a');p([[22,12],[17,20],[11,23],[15,16]],'#f6e8bc');break;
- case 3:
-  r(6,4,19,24,edge);r(7,5,17,21,'#ffe2a6');
-  for(const [x,y] of [[4,3],[3,24]]){
-   r(x,y,24,5,'#723b32');r(x+1,y,21,4,'#e9ad61');r(x+2,y,19,1,'#fff0bf');r(x+20,y+1,2,2,edge)
-  }
-  for(const x of [10,15,20]){r(x,10,1,5,edge);r(x+1,11,2,1,edge);r(x-1,13,1,1,edge)}
-  r(6,17,19,3,'#932c41');r(12,16,8,6,'#ad283a');r(13,15,6,8,'#da4340');
-  r(14,17,4,4,gold);r(15,18,2,2,'#ac303b');break;
- case 4:paketych.icon(pen);break;
- case 5:
-  for(let i=0;i<7;i++)for(const x of [4+i*1.6,26-i*1.6])r(x,2+i*1.65,2,2,i%2?edge:gold);
-  for(const [w,h,color] of [[11,10,edge],[10,9,gold],[8,8,'#492456'],[6,7,'#9960db'],[4,5,'#d7adff']])
-   p([[16,20-h],[16+w,18],[16,20+h],[16-w,18]],color);
-  moonlight.star(pen,16,19,6,'#fff6dd');r(15,9,3,3,gold);break;
- case 6:
-  r(4,3,23,26,'#462333');r(6,23,20,5,'#ffdd9e');r(7,25,17,1,edge);
-  r(5,2,22,22,'#ac4349');r(6,2,3,22,'#742e43');r(10,4,15,18,gold);
-  r(11,5,13,16,'#783047');r(19,24,3,6,'#cf5350');
-  for(const [x,y] of [[12,11],[15,8],[18,8],[21,11]])r(x,y,2,3,gold);
-  r(15,14,5,4,gold);r(14,15,7,2,gold);break}
- pen=g;return c}
- return {draw,icon,cat,mug:decor.mug};
+ return {draw,icon:relics.icon,cat,mug:decor.mug};
 })();

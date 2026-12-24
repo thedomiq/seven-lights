@@ -145,54 +145,19 @@ const vespera=(()=>{
    frame(start)
   }
   function shadows(){
-   const canvas=scene('Свет и тени трёх свечей');
-   canvas.width=600;canvas.height=324;
-   const g=canvas.getContext('2d');g.scale(1.5,1.5);
-   const box=panel(title,'Сговор теней',text('«Трое хранят одну тайну». На дереве вырезан ромб. Каждая свеча скользит по собственной дорожке.'),canvas);
-   const keys=['I','II','III'],targets=[2,1,3];
-   const controls=node('div',undefined,'candle-controls');
-   const positions=q.candles.slice();
-   let animation=0;
-   function paint(){
-    g.fillStyle='#3e2632';g.fillRect(0,0,400,216);
-    for(let i=0;i<14;i++){g.fillStyle='#291a27';g.fillRect(0,i*17,400,2)}
-    let count=0;
-    for(let i=0;i<3;i++){
-     const a=i*Math.PI*2/3+Math.PI/2,d=(positions[i]-targets[i])*16;
-     if(!d)count++;
-     g.save();g.translate(200,108);g.rotate(a);
-     g.strokeStyle='#b98157';g.beginPath();g.moveTo(86,-52);g.lineTo(86,52);g.stroke();
-     g.fillStyle='#100c1dc9';g.beginPath();g.moveTo(49,-5);g.lineTo(-18,-d*1.8-8);g.lineTo(-18,-d*1.8+8);g.lineTo(49,5);g.fill();
-     g.fillStyle='#cd8b52';g.fillRect(42,-6,12,12);
-     g.translate(86,d);g.rotate(-a);moonlight.gleam(g,0,0,56,'#ffa82bd4');
-     g.fillStyle='#ffdea2';g.fillRect(-5,-4,10,17);moonlight.star(g,0,-8,11,'#fffbc8');
-     g.fillStyle='#fff4c2';g.textAlign='center';g.font='bold 14px Georgia';g.fillText(keys[i],0,28);g.restore()
-    }
-    moonlight.star(g,200,108,14,count===3?'white':'#db98f9');
-    note.textContent='В центре '+count+' из 3 теней';
-    if(count===3)collect('loft','Три тени сомкнулись. На стол с тихим стуком выпал кусочек темноты.')
-   }
-   for(let i=0;i<3;i++)controls.append(btn('Свеча '+keys[i],()=>{
-    q.candles[i]=(q.candles[i]+1)%4;save();sound('rune',i);
-    const from=positions.slice(),start=performance.now(),token=++animation;
-    function slide(now){
-     if(token!==animation||!box.isConnected||!area.parentElement.open)return;
-     const u=reduced.matches?1:Math.min(1,(now-start)/260);
-     for(let j=0;j<3;j++)positions[j]=from[j]+(q.candles[j]-from[j])*u*u*(3-2*u);
-     paint();
-     if(u<1)requestAnimationFrame(slide)
-    }
-    slide(start)
-   }));
-   const note=text('');box.append(controls,note);paint()
+   const canvas=scene('Сговор теней. Клавиши 1–3 выбирают свечу, стрелки двигают её.');
+   canvas.classList.add('shadow-board');canvas.tabIndex=0;
+   const note=text('');note.setAttribute('role','status');
+   const box=panel(title,'Сговор теней',text('Совмести три тени с силуэтом ворона на луне.'),canvas,note);
+   ravenWindow({canvas,box,note,q,save,sound,reduced,finish:()=>collect('loft','Ворон взмахнул крыльями. На подоконник упал осколок ночи.')})
   }
   function offer(line,approval=0){
    q.trust=approval;save()
-   dialogue('Веспера',line+'\nЯ спрятала одно воспоминание в зеркале. Оно разбилось. Один кусочек видел огонь, другой — море. Третий прячется там, где сходятся три тени.',[
+   dialogue('Веспера',line+'\nЯ спрятала одно воспоминание в зеркале. Оно разбилось. Один осколок видел огонь, другой — море. Третий прячется там, где сходятся три тени.',[
     ['Я поищу осколки.',()=>{
      s.jobs.push(5);persist();close();narrate('Веспера','Если найдёшь там что-нибудь постыдное, мы с тобой никогда не встречались.')
     }],['Мне нужно подумать.',close]
-   ],{approval})
+   ],{approval,voice:'vespera-ask'})
   }
   function intro(){
    dialogue('Веспера','У тебя любопытная привычка. Подходить к незнакомцам в тёмных углах. Обычно так начинаются либо большие приключения, либо очень короткие биографии.',[
@@ -200,7 +165,7 @@ const vespera=(()=>{
     ['Что ты здесь делаешь?',()=>offer('В основном жалею о собственном благоразумии.')],
     ['Ты кого-то ждёшь?',()=>check('Проницательность',12,3,()=>offer('Я оставила место для двоих. Ты заметила. Вот только для кого второе место, я не помню.',1),()=>offer('Ты так внимательно смотришь на мою книгу… Ах да. Вверх ногами.')),'Проницательность +'+(3+kobold.bonus(s,'Проницательность'))+' · КС 12'],
     ['Оставлю тебя за чтением.',close]
-   ])
+   ],{voice:'vespera-hello'})
   }
   function ending(key,line,change){
    q.music=key;

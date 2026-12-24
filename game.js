@@ -10,21 +10,21 @@
  let blackout=null;
  function drink(i,lizard){
   tasted.add(i);
-  if(tasted.size===8){
+  if(tasted.size===s.elixirs.slots.length){
    tasted.clear();
    closeModal();
-   spell=null;
+   spell=lizard?{start:clock,duration:1.55,lizard,p:0}:null;
    bubble.hidden=true;
    meeting=false;
    s.recipePending=true;save();
    const roomsLeft=Object.keys(names).filter(id=>id!==s.room);
-   blackout={start:clock,destination:roomsLeft[Math.floor(Math.random()*roomsLeft.length)],short:reduced.matches};
+   blackout={start:clock+(lizard?1.55:0),destination:roomsLeft[Math.floor(Math.random()*roomsLeft.length)],short:reduced.matches};
    document.body.inert=true;
    sound('woozy');
    return
   }
   if(i>=6){
-   closeModal();spell={start:clock,duration:lizard?1.1:2.2,lizard,p:0}
+   closeModal();spell={start:clock,duration:lizard?2.8:2.2,lizard,p:0}
   }
  }
  function updateBlackout(){
@@ -137,13 +137,13 @@
  }
  window.addEventListener('resize',positionSpeech);
  const node=(tag,txt,cls)=>{let n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
- function openModal(){finale.silence();target=null;onArrival=null;hero.walk=false;if(!$('modal').open)$('modal').showModal()}
- function closeModal(){sound('click');if(!s.pending.length)$('modal').close()}
+ function openModal(){music.stopLine();finale.silence();target=null;onArrival=null;hero.walk=false;if(!$('modal').open)$('modal').showModal()}
+ function closeModal(){music.stopLine();sound('click');if(!s.pending.length)$('modal').close()}
  document.addEventListener('click',e=>{
   if(!e.target.closest('#modal,#bag'))tasted.clear()
  },true);
  $('modal').addEventListener('cancel',e=>{
-  if(s.pending.length)e.preventDefault();
+  music.stopLine();if(s.pending.length)e.preventDefault();
   else tasted.clear()
  });
  $('dismiss').onclick=()=>{tasted.clear();closeModal()};
@@ -215,9 +215,14 @@
   if(index===0){
    content.append(node('p',satchel.turbine,'scroll-note'));
    const canvas=pic.firstChild,ctx=canvas.getContext('2d');
+   let lastFrame=-1;
    function spin(t){
     if(!canvas.isConnected||!$('modal').open||reduced.matches)return;
-    ctx.clearRect(0,0,32,32);mechanic.fan(ctx,t/1000);requestAnimationFrame(spin)
+    const frame=Math.floor(t/65);
+    if(frame!==lastFrame){
+     ctx.clearRect(0,0,48,48);ctx.drawImage(relics.icon(0,t/1000),0,0);lastFrame=frame
+    }
+    requestAnimationFrame(spin)
    }
    requestAnimationFrame(spin);
    if(fresh)sound('steam')
@@ -297,7 +302,7 @@
       open.onclick=()=>paketych.unpack(area,node,()=>inventory(4),reduced);
       detail.append(open)
      }
-     const read=node('button',item.id===6?'Открыть книгу':item.id===3?'Развернуть свиток':'Прочесть поздравление','take');
+     const read=node('button',item.id===6?'Открыть журнал':item.id===3?'Развернуть свиток':'Прочесть поздравление','take');
      read.onclick=()=>giftCard(item.id,false);
      detail.append(read)
     }
@@ -324,13 +329,14 @@
  ]}
  $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У камина что-то тикало. Кто-то шепнул «Только не красное».',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'Кто-то у лестницы шуршит громче всех в таверне.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
  const credits=node('details');
- credits.append(node('summary','Озвучка и фоновые записи'));
+ credits.append(node('summary','Титры'));
  for(const [text,url] of [
-  ['Голоса Саши, Весперы, Мурция и гоблина · elevenlabs.io','https://elevenlabs.io/'],
+  ['Озвучка диалогов и тостов · elevenlabs.io','https://elevenlabs.io/'],
   ['Музыка и эффекты · VSCO 2 CE и Freesound · CC0','SOUND-CREDITS.md'],
   ['Restaurant ambience · stephan · Public domain','https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg'],
   ['NausetBeach · Groov3','https://commons.wikimedia.org/wiki/File:NausetBeach.ogg'],
-  ['Запись прибоя и её обработка · CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/']
+  ['Запись прибоя и её обработка · CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'],
+  ...jokes.map((j,i)=>['«ХА-ХА» · стр. '+((i+3)%6+1),j.url]).sort()
  ]){
   const link=node('a',text,'credited');
   link.href=url;link.target='_blank';link.rel='noopener noreferrer';
@@ -349,7 +355,7 @@
  function npc(index,name,ready,request,thanks){if(s.gifts.includes(index)){narrate(name,'Мой подарок у тебя. Увидимся за праздничным столом!');return}
  if(!s.jobs.includes(index))s.jobs.push(index);if(ready){narrate(name,thanks);award([index])}else narrate(name,request);save()}
  // Spoken replies, physical actions and checks share one conversation view.
- function dialogue(who,line,options,{aside,approval,illustration}={}){
+ function dialogue(who,line,options,{aside,approval,illustration,voice}={}){
   const modal=$('modal'),box=node('section',undefined,'conversation');
   const npc=node('div',undefined,'speaker'),script=node('div',undefined,'script');
   const portrait=node('canvas',undefined,'speaker-art');
@@ -385,7 +391,7 @@
    if(kind&&kind!=='action')phrase.append(node('strong','['+kind+'] '));
    phrase.append(node(kind==='action'?'em':'span',kind==='action'?label:'— '+label));
    b.append(phrase);
-   b.onclick=()=>{sound('click');action()};
+   b.onclick=()=>{music.stopLine();sound('click');action()};
    list.append(b);
    return b
   });
@@ -398,10 +404,11 @@
   box.append(npc,player,list);
   bubble.hidden=true;$('dismiss').hidden=false;
   $('content').replaceChildren(box);openModal();modal.scrollTop=0;
-  title.focus({preventScroll:true})
+  title.focus({preventScroll:true});
+  if(voice)music.speakLine(voice)
  }
  function meetCollector(){
-  const talk=(line,options)=>dialogue(goblin.name,line,options);
+  const talk=(line,options,voice)=>dialogue(goblin.name,line,options,{voice});
   function later(){
    closeModal();goodbye=clock+3;
    narrate(goblin.name,'Я подожду. До конца распродажи ещё целых… ОЙ.')
@@ -414,7 +421,7 @@
   function bargain(){
    talk('Три игры, по пять коробок на выбор. Угадаешь все — отдам волшебный свиток. Три промаха — с тебя перекус. По лапам?',[
     ['По лапам!',accept],['Может, позже',later]
-   ])
+   ],'goblin-ask')
   }
   function explain(){
    talk('Я названия читать не умею! Зато помню каждую игру до последнего пикселя. Я рассказываю, ты показываешь коробку.',[
@@ -423,7 +430,7 @@
   }
   talk('Пс-с! Ты в играх разбираешься? Я тут на распродаже сэкономил целое состояние… А по дороге всё перепутал. Поможешь?',[
    ['Что перепутал?',explain],['А что взамен?',bargain],['Я попозже',later]
-  ])
+  ],'goblin-hello')
  }
  function act(id){
  sound(id==='back'&&s.room==='loft'?'up':id);const say=(msg)=>narrate('Саша',msg);
@@ -440,17 +447,18 @@
  case 'sailor':
   if(s.quiz?.orderUp&&!s.quiz.paid){
    const food=satchel.food(s.quiz.orderUp),pic=food.icon();
-   dialogue('Штурман','Ещё тёплое! Монету запишу на счёт ушастого. Он всё равно читать не умеет.',[
+   dialogue('Штурман','Ещё тёплое! Завернуть? Монету запишу на счёт ушастого. Он всё равно читать не умеет.',[
     ['Беру. Заверни, пожалуйста.',()=>{
      const origin=pic.getBoundingClientRect();
      s.quiz.paid=true;save();closeModal();sound('bag');spots();
      if(!reduced.matches)flyGift(food.icon(),origin,bag);
      narrate('Штурман','Я завернул в два слоя. В прошлый раз он и бумагу съел.')
     }],['Я ещё загляну.',closeModal]
-   ],{aside:food.name+' · 1 монета. '+food.description,illustration:pic});
+   ],{voice:'sailor-food',aside:food.name+' · 1 монета. '+food.description,illustration:pic});
    break
   }
-  return npc(2,'Штурман',s.cargo,'На том берегу лиса, гусь и мешок зерна. А я тут сижу и гадаю, кого к утру недосчитаюсь…','Вся команда в сборе! Даже зерно цело.');
+  if(!s.cargo&&!s.gifts.includes(2))music.speakLine(...(s.jobs.includes(2)?[]:['sailor-hello']),'sailor-ask');
+  return npc(2,'Штурман',s.cargo,'Выручай старого моряка! Переправь лису, гуся и зерно. Всех троих. Желательно по отдельности.','Вся команда в сборе! Даже зерно цело.');
  case 'raccoon':return paketych.talk(s,{dialogue,node,area:$('content'),close:closeModal,award,save,refresh:spots,reduced});
 
  case 'goblin':
@@ -470,7 +478,7 @@
     },'action'],['Подожди, я ещё подумаю.',closeModal]
    ],{illustration:treat});
   }else play();
-  openModal();break;
+  if(!$("modal").open)openModal();break;
  case 'ship':say('Такой корабль здесь сядет на мель. А куда ведёт канат от ворота?');break;
  case 'boat':if(s.cargo)say('Все на берегу.');else puzzle('cargo',()=>{s.cargo=true;save();spots();say('Кажется, гусь успел дать лисе имя.')});break;
  case 'chart':say('Кот, Корона, Корабль… Кто-то дорисовал в атласе пакет с ручками.');break;
@@ -479,14 +487,14 @@
  case 'cat':
   if(s.gifts.includes(6)){narrate(wizardName,'Я не смеялся. Это усы дрожат от концентрации.');break}
   if(!s.jobs.includes(6)){
-   s.jobs.push(6);
+   s.jobs.push(6);music.speakLine('cat-hello','cat-ask');
    narrate(wizardName,'Саша, я чихнул во время заклинания «Развеселить офис». Три листа сбежали! Один шуршал у стойки, второй унесло к морю, а третий… Ты слышала, как наверху хихикали?');
   }else if(s.pages.length<3){
-   narrate(wizardName,'Ещё ищем листы. Проверь эти места — '+Object.keys(names).filter(k=>!s.pages.includes(k)).map(k=>names[k]).join(', ')+'.');
-  }else editBook(s,save,()=>{
+   music.speakLine('cat-ask');narrate(wizardName,'Ещё ищем листы. Проверь эти места — '+Object.keys(names).filter(k=>!s.pages.includes(k)).map(k=>names[k]).join(', ')+'.');
+  }else {music.speakLine('cat-pages');editBook(s,save,()=>{
    narrate(wizardName,'Кхм. Смешно. Строго в пределах нормы. Книжка твоя!');
    award([6]);
-  });
+  })}
   break;
  case 'page':
   if(!s.pages.includes(s.room))s.pages.push(s.room);
@@ -515,6 +523,7 @@
   vespera:[142,156],raccoon:[268,190],scope:[294,154],sky:[188,158],up:[317,151]
  };
  function go(x,y,cb){
+  music.stopLine();
   meeting=false;goodbye=0;
   if((departure||vanishing!==null)&&s.gifts.length===7)return;
   bubble.hidden=true;updateSpeaker();
@@ -590,7 +599,7 @@
   if(active(5)&&!s.memory.parts.includes(s.room))return {
    hall:'Из самого сердца огня на Сашу дохнуло холодом.',
    dock:'В гавани отражалось на одну звезду больше, чем было в небе.',
-   loft:'У атласа горели три свечи. Их тени тянулись друг к другу.'
+   loft:'У атласа горели три свечи. На луну легла тень крыла.'
   }[s.room];
   if(active(6)&&!s.pages.includes(s.room))return {
    hall:'Среди счетов на стойке белел клочок бумаги. Счета обычно не начинались со слов «Заходит как-то…».',

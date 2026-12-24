@@ -36,8 +36,8 @@ const finale=(()=>{
   }));
   let squeezed=-1;
   const seats=[
-    ['smith','Мастер','Саша, не засиживайся на одной работе триста лет. Проверено лично!',25],
-    ['plush','Плюшевая ящерка с бантом',null,86],
+    ['smith','Мастер','Саша, не засиживайся на одной работе триста лет. Проверено лично!',48],
+    ['plush','Плюшевая ящерка с бантом',null,91],
     ['raccoon',paketych.name,'Саша, с днём рождения! Пусть всё в жизни складывается. А если нет, скомкай и засунь как есть!',132],
     ['cat',wizardName,'Саша, за твой смех! А я, если что, не смеялся. Я мурлыкал. Мур-р-р!',166],
     ['hero','Саша','За нашу партию! И за то, что сундук всё-таки не мимик!',225],
@@ -48,6 +48,8 @@ const finale=(()=>{
   const smithKeys=['smith','smith-turbine','smith-story'];
   let smithTurn=0,guardName,guardAt=Infinity;
   const lines={
+    'sailor-goose':'Саша, попутного ветра! А гуся за штурвал больше не пускай.',
+    'sailor-crew':'За Сашу! За целое зерно! И за то, что лиса сегодня ужинает с нами!',
     'raccoon-blue':'За Сашу! Я бы тебе и синий подарил… Хотя нет. Давай просто обнимемся!',
     'raccoon-cake':'Саша, торт с собой завернуть? Пакет у тебя уже есть. А в нём ещё один.',
     'smith-turbine':'Саша, пусть всё чинится с первого раза! А что не чинится — тому выдадим турбину!',
@@ -57,7 +59,7 @@ const finale=(()=>{
     'cat-dark':'Кто погасил свечи? Я ведь вижу в темноте. А вот мой торт куда-то делся.',
     'goblin-sale':'За Сашу! Чтоб у тебя на распродаже ни разу не выскочило «Уже в библиотеке»!',
     'goblin-bag':'Саша, мешок подержишь? Я за одной игрой. Честно! Ну, за двумя.',
-    'goblin-recipe':'Восемь зелий? И ты уже в другом месте? Саша, дай рецепт! Я на билетах сэкономлю!',
+    'goblin-recipe':'И ты уже в другом месте? Саша, дай рецепт! Я на билетах сэкономлю!',
     'vespera-mirror':'За тебя, Саша. Ты собрала моё зеркало и умудрилась ничего у меня не разбить. Почти.',
     'vespera-rest':'За долгий отдых, Саша. Если кто-нибудь спросит, ты на задании. Секретном.',
     'vespera-amulet':'Саша, ты ведь помнишь, для чего я подарила тебе амулет? Мне бы сейчас такой.',
@@ -65,6 +67,7 @@ const finale=(()=>{
     'hero-plush':'Кто-нибудь видел кобольда? Хочу сказать ему спасибо за ящерку.'
   };
   const variants={
+    sailor:['sailor','sailor-goose','sailor-crew'],
     raccoon:['raccoon','raccoon-blue','raccoon-cake'],
     cat:['cat','cat-book','cat-pages'],
     goblin:['goblin','goblin-bag','goblin-sale'],
@@ -85,14 +88,13 @@ const finale=(()=>{
     return key
   }
   const order=[3,5,0,2,6,7,4];
-  let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
-  // The navigator still uses the browser voice.
+  let elapsed=0,active=-1,next=0,cursor=0,playing=false;
   const recordings=new Map();
   let currentClip=null;
   function preloadVoices(){
     if(recordings.size)return;
     for(const id of [...Object.keys(variants),'smith','all',...Object.keys(lines)]){
-      const clip=new Audio('voices/'+id+'.mp3');
+      const clip=new Audio('voices/'+id+'.mp3?v=cast2');
       clip.preload='auto';
       clip.onended=clip.onerror=()=>{
         if(currentClip===clip){
@@ -104,18 +106,14 @@ const finale=(()=>{
       recordings.set(id,clip)
     }
   }
-  const synthesis=window.speechSynthesis;
-  synthesis?.getVoices();
   function silence(){
     if(currentClip){
       currentClip.pause();
       currentClip=null;
       music.duckHall(false)
     }
-    if(utterance)synthesis.cancel();
-    utterance=null
   }
-  function speak(id,text,i){
+  function speak(id){
     silence();
     if(!music.audible())return;
     const clip=recordings.get(id);
@@ -128,28 +126,18 @@ const finale=(()=>{
       });
       return
     }
-    if(!synthesis)return;
-    const voices=synthesis.getVoices().filter(v=>v.localService&&/^ru/i.test(v.lang));
-    if(!voices.length)return;
-    utterance=new SpeechSynthesisUtterance(text);
-    utterance.voice=voices[i%voices.length];
-    utterance.lang='ru-RU';
-    utterance.pitch=[.8,1.15,1.08,.87,1, .9,1.2,.82][i]||1;
-    utterance.rate=1.08;
-    utterance.volume=.83;
-    synthesis.speak(utterance)
   }
   function toast(index,reaction){
     active=index;
     guardAt=Infinity;
-    const [id,name,original]=seats[index]||['all','Вся партия','С днём рождения, Саша!'];
+    const [id,name,original]=seats[index]||['all','Вся партия','За Сашу!'];
     const key=reaction||(id==='smith'?smithKeys[smithTurn++%smithKeys.length]:choose(id));
     const line=lines[key]||original;
     byId('who').textContent=name;
     byId('line').textContent=line;
     document.querySelector('.speech').hidden=false;
     position();
-    speak(key,line,index);
+    speak(key);
     const length=recordings.get(key)?.duration;
     next=elapsed+Math.max(4.5,Number.isFinite(length)?length+.55:0);
     if(id==='smith'&&guardName)guardAt=next-.15;
@@ -439,7 +427,13 @@ const finale=(()=>{
       const lift=speaking&&!reduced?Math.round(2+2*Math.sin(t*7)):0;
       const y=tableY+14-lift-(id==='cat'?5:0);
       g.save();
-      g.beginPath();g.rect(x-23,tableY-56,46,57);g.clip();
+      g.beginPath();if(id==='smith'){
+        // Keep the bread and grapes on the near side of the guest.
+        g.moveTo(x-25,tableY-56);g.lineTo(x+25,tableY-56);
+        for(const [u,v] of [[25,142],[14,142],[7,139],[2,138],[-5,139],[-12,143],[-25,143]])g.lineTo(x+u,v);
+        g.closePath()
+      }else g.rect(x-23,tableY-56,46,57);
+      g.clip();
       if(id==='hero'&&fall)actors.stumble(g,x,tableY+14,1,fall,true);
       else if(id==='hero'&&spell?.lizard)kobold.lizard(g,x,tableY,t);
       else if(id==='raccoon')paketych.draw(g,x,y+2,t,'party');

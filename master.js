@@ -24,19 +24,6 @@ const mechanic=(()=>{
   }
   r(x-1,y-1,2,2,light)
  }
- function fan(g,t){
-  const r=paint(g);
-  r(4,4,24,24,ink);r(3,7,26,17,rust);r(5,5,21,21,brass);r(6,5,19,2,light);
-  r(8,8,16,16,'#194960');r(6,25,20,2,rust);
-  for(const x of [6,24])for(const y of [6,24])r(x,y,2,2,'#fff5b4');
-  for(let i=0;i<6;i++)for(let j=2;j<7;j++){
-   const a=t*7+i*Math.PI/3+j*.12;
-   r(15+j*Math.cos(a),15+j*Math.sin(a),j>4?3:2,2,j>5?'#35b5c3':blue)
-  }
-  r(14,14,4,4,light);r(15,15,2,2,brass);
-  r(21,1,5,4,rust);r(20,1,7,2,light);
-  if(t)steam(g,23,3,t)
- }
  function machine(g,x,y,t,awake=true){
   g.save();g.translate(Math.round(x),Math.round(y));
   const r=paint(g);
@@ -134,7 +121,7 @@ const mechanic=(()=>{
  function icon(i){
   const c=document.createElement('canvas');c.width=c.height=32;
   const g=c.getContext('2d'),r=paint(g);
-  if(i===8)fan(g,0);
+  if(i===8)return relics.icon(0);
   if(i===7){gear(g,12,17,9,0);gear(g,24,9,5,.3,blue)}
   if(i===0){
    r(12,2,8,4,brass);r(7,5,18,24,ink);r(9,7,14,20,'#19515b');
@@ -165,14 +152,14 @@ const mechanic=(()=>{
   return c
  }
  function talk(s,{dialogue,save,award,node,area,close,refresh,reduced}){
-  const say=(text,opts,aside)=>dialogue('Мастер',text,opts,{aside});
+  const say=(text,opts,voice,aside)=>dialogue('Мастер',text,opts,{voice,aside});
   const w=s.workshop??={parts:[null,null,null]};
   const later=['Я ещё загляну.',close];
   function story(){
-   say('Триста лет я у ворот стоял, путников предупреждал. И тут один спросил, как меня зовут. А я… не знаю. Триста лет, а разработчики даже имя не прописали!',[['И что ты решил?',offer]])
+   say('Триста лет я у ворот стоял, путников предупреждал. И тут один спросил, как меня зовут. А я… не знаю. Триста лет, а разработчики даже имя не прописали!',[['И что ты решил?',offer]],'smith-name')
   }
   function offer(){
-   say('Ушёл искать имя. Только некому теперь у ворот стоять. Я тут сменщика почти собрал. Подсобишь?',[['Засучить рукава',bench,'action'],['А что у тебя в ранце?',pack],later])
+   say('Ушёл искать имя. Только некому теперь у ворот стоять. Я тут сменщика почти собрал. Подсобишь?',[['Засучить рукава',bench,'action'],['А что у тебя в ранце?',pack],later],'smith-ask')
   }
   function pack(){
    say('Девяносто девять зелий лечения. Берегу для настоящего дракона.',[['А те двенадцать?',()=>say('Тренировочные.',[[s.guard?'Ладно. Береги себя.':'Давай сюда ключ.',s.guard?close:offer]])],later])
@@ -192,7 +179,7 @@ const mechanic=(()=>{
    area.replaceChildren(form);input.focus()
   }
   function thanks(){
-   say('А мне на это триста лет понадобилось. Держи турбину, Саша. С ней уж точно на одном месте не застоишься!',[['Принять турбину',()=>award([0]),'action']], 'Стражник гордо выпрямился. «Меня зовут '+s.guard+'!»')
+   say('А мне на это триста лет понадобилось. Держи турбину, Саша. С ней уж точно на одном месте не застоишься!',[['Принять турбину',()=>award([0]),'action']], null,'Стражник гордо выпрямился. «Меня зовут '+s.guard+'!»')
   }
   function bench(){
    if(w.fixed)return name();
@@ -312,7 +299,7 @@ const mechanic=(()=>{
     if(test!==null&&age>1.45){
      if(test==='ok'){
       w.fixed=true;save();
-      say('Работает! Ну наконец-то!',[['Подойти к стражнику',name,'action']],'Стражник потянул Мастера за рукав.');return
+      say('Работает! Ну наконец-то!',[['Подойти к стражнику',name,'action']],null,'Стражник потянул Мастера за рукав.');return
      }
      if(test===8)music.effect('thump');
      note.textContent=failures[test][1];test=null;render()
@@ -323,11 +310,11 @@ const mechanic=(()=>{
   }
   if(s.guard)return s.gifts.includes(0)?say('Осторожнее на дороге, путники! Тьфу, старая привычка…',[['Заглянуть в ранец',pack,'action'],later]):thanks();
   if(s.jobs.includes(0))return say('А, смена пришла! Всё как оставили. Почти.',[['За верстак',bench,'action'],['Что у тебя в ранце?',pack],later]);
-  say('Осторожнее на дороге, путники!\nТьфу ты. Триста лет одной и той же работы. До сих пор по привычке.',[
+  say('Рюкзак не живой. Я проверял. Вчера.\nОсторожнее на дороге, путники! Тьфу ты. Опять по привычке.',[
    ['А что случилось с дорогой?',()=>say('За триста лет? Дважды перебежала курица.',[['А ты кто?',story]])],
    ['Ты вообще кто?',story],
-   ['У тебя из рюкзака идёт дым.',()=>{music.effect('steam');say('Так я и думал.',[['А ты кто такой?',story],['Заглянуть в ранец',pack,'action']],'Гном стучит ключом по ранцу. Дыма становится вдвое больше.')}],later
-  ])
+   ['У тебя из рюкзака идёт дым.',()=>{music.effect('steam');say('Так я и думал.',[['А ты кто такой?',story],['Заглянуть в ранец',pack,'action']],null,'Гном стучит ключом по ранцу. Дыма становится вдвое больше.')}],later
+  ],'smith-hello')
  }
- return {master,machine,jet,straps,fan,talk}
+ return {master,machine,jet,straps,talk}
 })();
