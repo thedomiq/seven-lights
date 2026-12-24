@@ -36,7 +36,7 @@ const finale=(()=>{
   }));
   let squeezed=-1;
   const seats=[
-    ['smith','Мастер искр','Пусть глаза горят ярче моего горна!',25],
+    ['smith','Мастер','Саша, не засиживайся на одной работе триста лет. Проверено лично!',25],
     ['plush','Плюшевая ящерка с бантом',null,86],
     ['mage','Звездочётка','Загадывай желание! Я придержу звезду.',135],
     ['cat',wizardName,'Саша, за твой смех! А я, если что, не смеялся. Я мурлыкал. Мур-р-р!',166],
@@ -45,7 +45,11 @@ const finale=(()=>{
     ['vespera','Веспера','Саша, за твой амулет. Если кто-то не поймёт слова «нет», пришли его ко мне.',315],
     ['goblin',goblin.name,'Саша! Свиток не потеряла? Там игра! Я бы сам забрал, да читать не умею! Хе-хе-хе!',360]
   ];
+  const smithKeys=['smith','smith-turbine','smith-story'];
+  let smithTurn=0,guardName,guardAt=Infinity;
   const lines={
+    'smith-turbine':'Саша, пусть всё чинится с первого раза! А что не чинится — тому выдадим турбину!',
+    'smith-story':'За Сашу! И за то, чтобы у каждого из нас была собственная сюжетная ветка!',
     'cat-book':'Саша, открой мою книгу наугад. Если там шерсть, это закладка.',
     'cat-pages':'За Сашу! Она вернула мне три страницы и ни разу не спросила, почему я на них спал.',
     'cat-dark':'Кто погасил свечи? Я ведь вижу в темноте. А вот мой торт куда-то делся.',
@@ -79,12 +83,12 @@ const finale=(()=>{
   }
   const order=[3,5,0,2,6,7,4];
   let elapsed=0,active=-1,next=0,cursor=0,playing=false,utterance;
-  // The other three seats still use their original browser voices.
+  // The other two seats still use their original browser voices.
   const recordings=new Map();
   let currentClip=null;
   function preloadVoices(){
     if(recordings.size)return;
-    for(const id of [...Object.keys(variants),'all',...Object.keys(lines)]){
+    for(const id of [...Object.keys(variants),'smith','all',...Object.keys(lines)]){
       const clip=new Audio('voices/'+id+'.mp3');
       clip.preload='auto';
       clip.onended=clip.onerror=()=>{
@@ -134,8 +138,9 @@ const finale=(()=>{
   }
   function toast(index,reaction){
     active=index;
+    guardAt=Infinity;
     const [id,name,original]=seats[index]||['all','Вся партия','С днём рождения, Саша!'];
-    const key=reaction||choose(id);
+    const key=reaction||(id==='smith'?smithKeys[smithTurn++%smithKeys.length]:choose(id));
     const line=lines[key]||original;
     byId('who').textContent=name;
     byId('line').textContent=line;
@@ -144,13 +149,22 @@ const finale=(()=>{
     speak(key,line,index);
     const length=recordings.get(key)?.duration;
     next=elapsed+Math.max(4.5,Number.isFinite(length)?length+.55:0);
-    if(id==='all')music.reward();
+    if(id==='smith'&&guardName)guardAt=next-.15;
+    if(id==='all'){music.reward();music.effect('applause')}
     else if(id==='cat'){if(!currentClip)music.effect('purr')}
     else if(id!=='goblin')music.effect('sailor');
   }
+  function guardToast(){
+    if(waiting||wishAge!==null)return;
+    silence();music.effect('smith');active=-2;guardAt=Infinity;
+    byId('who').textContent=guardName;
+    byId('line').textContent='Осторожнее на дороге, путники! И с днём рождения, Саша!';
+    document.querySelector('.speech').hidden=false;
+    position();next=elapsed+3.1
+  }
   function position(){
     const bubble=document.querySelector('.speech');
-    const x=(seats[active]?.[3]??200)*scene.clientWidth/400;
+    const x=(active===-2?389:seats[active]?.[3]??200)*scene.clientWidth/400;
     const half=bubble.offsetWidth/2;
     const center=Math.max(half+4,Math.min(scene.clientWidth-half-4,x));
     bubble.style.left=center+'px';
@@ -160,16 +174,18 @@ const finale=(()=>{
   function restart(){
     endWish();
     silence();
-    vesperaClicks=0;
+    guardAt=Infinity;vesperaClicks=0;
     squeezed=-1;elapsed=0;cursor=0;active=-1;next=.65;playing=true;
     document.querySelector('.speech').hidden=true;
     music.reward()
   }
-  function start(onRecipe){
+  function start(onRecipe,name){
+    guardName=name;
     recipePending=onRecipe;
     document.body.dataset.room='hall';
     preloadVoices();
-    music.enter('hall');
+    music.enter('hall',true);
+    music.position(225);
     scene.classList.add('feast');
     scene.append(fireLayer);
     scene.style.backgroundImage='url(feast.png)';
@@ -191,12 +207,21 @@ const finale=(()=>{
           return
         }
         if(waiting)endWish();
-        toast(i,vesperaClicks===3?'vespera-amulet':null);
+        const reaction=id==='cat'&&cakeReaction?'cat-dark':vesperaClicks===3?'vespera-amulet':null;
+        if(id==='cat')cakeReaction=false;
+        toast(i,reaction);
         next=Math.max(next,elapsed+4.8)
       };
       layer.append(seat)
     });
 
+    if(guardName){
+      const guard=document.createElement('button');
+      guard.className='spot seat';
+      guard.style.cssText='left:97%;top:69%;width:5%;height:13%';
+      guard.setAttribute('aria-label','Стражник · '+guardName);
+      guard.onclick=guardToast;layer.append(guard)
+    }
     layer.append(cake,blow);
     restart()
   }
@@ -276,8 +301,10 @@ const finale=(()=>{
   blow.textContent='Задуть свечи';
   blow.hidden=true;
   const tip='За столом наперебой произносили тосты. Только свечи на торте терпеливо ждали своей очереди.';
-  function endWish(){
-    music.endBirthday();
+  let cakeReaction=false;
+  function endWish(finished=false){
+    music.endBirthday(finished);
+    cakeReaction=finished;
     wishAge=null;
     waiting=false;
     blow.hidden=true;
@@ -288,7 +315,7 @@ const finale=(()=>{
   }
   cake.onclick=()=>{
     silence();
-    waiting=true;
+    guardAt=Infinity;waiting=true;
     document.querySelector('.speech').hidden=true;
     byId('tip').textContent='Даже Мурций затаил дыхание. Одну тайну в этот вечер Саша могла оставить при себе.';
     blow.hidden=false;
@@ -299,6 +326,8 @@ const finale=(()=>{
     blow.hidden=true;
     cake.hidden=true;
     layer.querySelectorAll('.seat').forEach(seat=>seat.disabled=true);
+    playing=false;
+    active=-1;
     wishAge=0;
     songLength=music.birthday();
     byId('tip').textContent='Последняя искра погасла. Из темноты робко донеслись первые ноты.';
@@ -357,14 +386,14 @@ const finale=(()=>{
   function draw(dt,reduced,spell,fall,blackout){
     if(document.hidden)return;
     if(wishAge!==null){
-      wishAge+=dt;
+      wishAge=music.birthdayTime(wishAge+dt);
       if(wishAge>=songLength){
-        endWish();
-        if(!blackout)toast(seats.findIndex(([id])=>id==='cat'),'cat-dark');
+        endWish(true);
         byId('tip').textContent='Что загадала Саша, так никто и не узнал. Хотя Мурций уверял, что догадался.'
       }
     }else if(byId('modal').open)return;
     elapsed+=dt;
+    if(!blackout&&!currentClip&&elapsed>=guardAt)guardToast();
     if(!blackout&&!waiting&&wishAge===null&&playing&&elapsed>=next&&(!currentClip||elapsed>next+3)){
       if(recipePending){
         toast(seats.findIndex(([id])=>id==='goblin'),'goblin-recipe');
@@ -389,6 +418,7 @@ const finale=(()=>{
     }else{
       lights.clearRect(0,0,800,400)
     }
+    if(guardName)mechanic.machine(g,389,143,t);
     for(const [i,[id,,,x]] of seats.entries()){
       if(id==='plush'){
         const age=elapsed-squeezed;
@@ -405,13 +435,14 @@ const finale=(()=>{
       g.beginPath();g.rect(x-23,tableY-56,46,57);g.clip();
       if(id==='hero'&&fall)actors.stumble(g,x,tableY+14,1,fall,true);
       else if(id==='hero'&&spell?.lizard)kobold.lizard(g,x,tableY,t);
+      else if(id==='smith')mechanic.master(g,x,y,t,'party');
       else if(id==='cat')WorldArt.cat(x,y,t,{sleep:0,gaze:1,open:1,writing:false,awake:true});
       else if(id==='vespera')vespera.draw(g,x,y,t,true);
       else if(id==='goblin')goblin.draw(g,x,y,t,0,true);
       else actors(g,id,x,y,t,false,x>200?-1:1);
       g.restore();
       if(id==='hero'&&spell&&!reduced)kobold.motes(g,x,tableY,spell.p);
-      if(!blackout&&speaking&&id!=='cat'&&!(id==='hero'&&spell?.lizard)){
+      if(!blackout&&speaking&&id!=='smith'&&id!=='cat'&&!(id==='hero'&&spell?.lizard)){
         const hand=x+(x>200?12:-16);
         g.fillStyle=id==='goblin'?'#9ba94e':'#ffbc87';g.fillRect(hand,tableY-8-lift,5,8);
         WorldArt.mug(hand+2,tableY-6-lift)
@@ -440,5 +471,5 @@ const finale=(()=>{
     byId('replay').onclick=null;
     layer.replaceChildren()
   }
-  return {start,leave,draw,position,silence,resetLines:()=>cycles.clear()}
+  return {start,leave,draw,position,silence,resetLines:()=>{cycles.clear();smithTurn=0}}
 })();

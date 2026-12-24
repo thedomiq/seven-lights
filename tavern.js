@@ -177,26 +177,6 @@ function tavernArt(g, rect, polygon) {
     }
   }
 
-  function hearth(x,y,t){
-    shadow(x,y,16,3);
-    rect(x-10,y-12,24,5,ink);
-    rect(x+9,y-9,4,9,oak);
-    g.save();
-    g.beginPath();g.rect(x-20,y-54,40,44);g.clip();
-    actors(g,'smith',x,y+1,t,false,-1);
-    g.restore();
-    for(let i=0;i<2;i++){
-      const reach=Math.round(Math.sin(t*3+i)*2);
-      const hand=x-23+reach+i*4,top=y-24+i*6;
-      rect(x-13+i*5,top,10,6,'#812f29');
-      rect(hand+3,top,x-10-hand+i*5,5,'#cb6134');
-      rect(hand,top-2,6,6,'#ffc075');
-      rect(hand,top-2,2,5,'#ffe3a2');
-      rect(x-13+i*8,y-11,9,10,ink);
-      rect(x-11+i*8,y-10,6,6,'#643334');
-    }
-  }
-
   function astronomer(x,y,t,solved){
     actors(g,'mage',x,y,t,false,1);
     const cx=x+25,cy=y-34+Math.round(Math.sin(t*2)*2);
@@ -208,5 +188,5 @@ function tavernArt(g, rect, polygon) {
     rect(cx-2,cy-2,5,5,solved?'#ffcd71':'#92e2fc');
     rect(cx-1,cy-1,2,2,'#ffffff');
   }
-  return {rug,table,mug,candle,manuscript,counter,hearth,astronomer};
+  return {rug,table,mug,candle,manuscript,counter,astronomer};
 }

@@ -78,11 +78,11 @@
   collectorButton.lastElementChild.style.setProperty('--anchor',pose.x/4+'cqw')
  }
  const rooms={
- hall:[spot('kobold',kobold.name,335,191,78,58),spot('fire','Руны очага',36,135,45,66),spot('smith','Мастер искр',77,145,36,51),spot('sailor','Штурман',151,103,40,39),spot('cat',wizardName,243,154,47,54),spot('up','В мансарду',302,133,56,89),spot('out','На причал',371,130,38,64)],
+ hall:[spot('kobold',kobold.name,335,191,78,58),spot('smith','Мастер',77,145,54,51),spot('sailor','Штурман',151,103,40,39),spot('cat',wizardName,243,154,47,54),spot('up','В мансарду',302,133,56,89),spot('out','На причал',371,130,38,64)],
  dock:[collector,spot('back','В таверну',43,134,48,66),spot('boat','Переправа',197,135,66,50),spot('ship','Парусник',353,119,80,86)],
  loft:[spot('vespera','Веспера',169,148,40,59),spot('back','В таверну',36,138,64,43),spot('chart','Атлас',122,112,46,26),spot('scope','Телескоп',293,130,56,81),spot('sky','Ночное небо',219,86,84,76),spot('mage','Звездочётка',227,151,35,60)]
  };
- const initial={pages:[],edited:0,room:'hall',forge:false,cargo:false,chart:false,lenses:0,gifts:[],jobs:[],pending:[]};
+ const initial={pages:[],edited:0,room:'hall',cargo:false,chart:false,lenses:0,gifts:[],jobs:[],pending:[]};
  const key='tavern-point-click-v2';let s=structuredClone(initial);
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&rooms[saved.room]&&['jobs','gifts','pending'].every(k=>Array.isArray(saved[k])))s={...s,...saved}}catch{}
  if(s.memory?.rolls)delete s.memory.rolls;
@@ -101,10 +101,15 @@
   s.gifts=s.gifts.filter(i=>i!==1);s.pending=s.pending.filter(i=>i!==1);
   s.koboldVersion=1
  }
+ // Retire only the former fireplace quest, keeping all other progress.
+ if(!s.mechanicVersion){
+  for(const field of ['gifts','jobs','pending'])s[field]=s[field].filter(id=>id!==0);
+  delete s.forge;s.mechanicVersion=1
+ }
  // Older completed saves always opened at the banquet.
  s.atTable=s.gifts.length===7 && (s.atTable!==false||s.room==='hall');
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}};
- const hero={x:144,y:181,dir:1,walk:false};let target=null,onArrival=null,clock=0,previous=0,highlight=false,footTime=0;
+ const hero={boost:0,drift:0,x:144,y:181,dir:1,walk:false};let target=null,onArrival=null,clock=0,previous=0,highlight=false,footTime=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const sound=music.effect;
  let catClicked=-Infinity;
@@ -145,7 +150,7 @@
   hero.walk=false;
   s.room='hall';s.atTable=true;
   save();
-  finale.start(s.recipePending?()=>{delete s.recipePending;save()}:null);
+  finale.start(s.recipePending?()=>{delete s.recipePending;save()}:null,s.guard);
   for(const exit of [spot('up','В мансарду',291,103,50,62),spot('out','На причал',371,110,30,44)]){
    const button=makeSpot(exit);
    button.onclick=()=>{
@@ -165,7 +170,7 @@
   save();
   music.enter('hall');
   bubble.hidden=true;
-  Object.assign(hero,{x:144,y:181,dir:1,walk:false});
+  Object.assign(hero,{boost:0,drift:0,x:144,y:181,dir:1,walk:false});
   $('spots').classList.toggle('marked',highlight);
   spots()
  }
@@ -175,7 +180,7 @@
   cancel.onclick=closeModal;
   confirm.onclick=()=>{
    closeModal();
-   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1,koboldVersion:1};
+   s={...structuredClone(initial),wizardVersion:1,vesperaVersion:1,koboldVersion:1,mechanicVersion:1};
    departure=null;vanishing=null;spell=null;
    meeting=false;patrolTime=0;goodbye=0;collector.x=272;
    highlight=false;
@@ -200,6 +205,16 @@
   content.append(node('small',fresh?'✦  ПОЛУЧЕН ПОДАРОК':'ТВОЙ ПОДАРОК'),pic,node('h2',item.name));
   if(item.wish)content.append(node('p',item.wish,'wish-text'));
   content.append(node('p',item.author,'credited'));
+  if(index===0){
+   content.append(node('p',satchel.turbine,'scroll-note'));
+   const canvas=pic.firstChild,ctx=canvas.getContext('2d');
+   function spin(t){
+    if(!canvas.isConnected||!$('modal').open||reduced.matches)return;
+    ctx.clearRect(0,0,32,32);mechanic.fan(ctx,t/1000);requestAnimationFrame(spin)
+   }
+   requestAnimationFrame(spin);
+   if(fresh)sound('steam')
+  }
   if(index===1)content.querySelectorAll('h2,.credited').forEach(kobold.sparkle);
   if(index===5)content.append(node('p','Даёт преимущество на спасброски против нежелательных социальных взаимодействий.','scroll-note'));
   if(index===3)content.append(node('p','ᚠ ᚷ ᚱ ✧ ᚦ ᛟ ᛒ ✧ ᛞ ᛉ ᚹ','scroll-note'),
@@ -242,7 +257,28 @@
    [...grid.children].forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i));
    detail.replaceChildren(item.icon(),node('small',item.kind),node('h3',item.name),node('p',item.description));
    if(item.id!==undefined){
-    if(item.id===1){
+    if(item.id===0){
+     const charge=node('small'),use=node('button','Запустить турбину','take');
+     function update(){
+      s.recharges=(s.recharges||[]).filter(time=>time>Date.now());
+      const left=3-s.recharges.length;
+      charge.textContent='Заряды · '+left+' / 3'+(left<3?' · +1 через '+Math.ceil((s.recharges[0]-Date.now())/1000)+' с':'');
+      use.disabled=!left||s.atTable||hero.boost>0;
+      use.textContent=s.atTable?'Для прогулок вне таверны':hero.boost>0?'В работе · '+Math.ceil(hero.boost)+' с':'Запустить турбину'
+     }
+     update();
+     const timer=setInterval(()=>{if(!use.isConnected||!$('modal').open)clearInterval(timer);else update()},500);
+     use.onclick=()=>{
+      update();if(use.disabled)return;
+      s.recharges.push((s.recharges.at(-1)||Date.now())+60000);
+      hero.boost=15;save();closeModal();sound('steam');narrate('Саша','ПШ-Ш-Ш!')
+     };
+     detail.append(charge,node('br'),use);
+     if(gifts[0].wish){
+      const read=node('button','Прочесть поздравление');
+      read.onclick=()=>giftCard(0,false);detail.append(read)
+     }
+    }else if(item.id===1){
      kobold.sparkle(detail.querySelector('h3'));
      const unlock=node('button','Открыть сундук','take');
      unlock.onclick=()=>kobold.open(s,node,area,save,()=>{tasted.clear();inventory(1)},drink);
@@ -263,21 +299,22 @@
   openModal();$('modal').scrollTop=0
  }
  bag.onclick=()=>inventory(tasted.size?1:undefined);
- function award(indices){s.pending.push(...indices.filter(i=>!s.gifts.includes(i)&&!s.pending.includes(i)));save();if(s.pending.length){music.reward();giftCard(s.pending[0],true)}}
+ function award(indices){s.pending.push(...indices.filter(i=>!s.gifts.includes(i)&&!s.pending.includes(i)));save();if(s.pending.length){music.gift(s.pending[0]);giftCard(s.pending[0],true)}}
  function jobs(){return [
  [5,vespera.title,vespera.hint(s.memory)],
  [6,'Сбежавшие шутки',s.pages.length===3?'Три листка тихонько хихикают в сумке. Интересно, их хозяин ещё спит?':'Сквозняк разнёс шутки по трём уголкам таверны и гавани. В сумке '+s.pages.length+' из 3.'],
  [1,'Голос из кружки','Усталый путник у входа утверждает, что его прабабушка знает Сашу.'],
- [0,'Разжечь камин',s.forge?'У мастера наконец запахло пирогом.':'Пять рун у камина. Тронешь одну — отзовутся соседние.'],
+ [0,'Вакансия открыта',s.guard?'Мастер приготовил подарок.':s.workshop?.fixed?'Стражник ждал, как его назовут.':'На верстаке у камина дожидался первой смены механический стражник.'],
  [2,'Достать посылку',s.cargo?'Все целы. За стойкой об этом пока не знают.':'Лиса, гусь и зерно на том берегу. Верёвка от лодки тянется к вороту.'],
  [3,'Угадай игру',goblin.hint(s.quiz)],
  [4,'Настроить небосвод',s.lenses===3?'Над мансардой сияет знак, которого так ждала звездочётка.':'В атласе у звёзд есть нити. В телескопе они почему-то пропали.']
  ]}
- $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У очага еле теплится огонь.',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'В мансарде до сих пор горит свет.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
+ $('journal').onclick=()=>{sound('journal');const c=$('content');c.replaceChildren(node('small','ПУТЕВОЙ ЖУРНАЛ'),node('h2','Дела на вечер'));let list=node('ul');for(const [id,title,hint] of jobs())list.append(node('li',s.gifts.includes(id)?'✓ '+title:s.jobs.includes(id)?title+' · '+hint:({1:'У двери таверны кто-то стряхивал дорожную пыль с хвоста.',0:'У камина что-то тикало. Кто-то шепнул «Только не красное».',2:'За стойкой кто-то чертит курс прямо на скатерти.',3:'На причале видели ушастого с целой горой игр.',4:'В мансарде до сих пор горит свет.',5:'У окна в мансарде кто-то читает книгу вверх ногами.',6:'Во сне магистр бормочет начало анекдота.'})[id]));c.append(list);
  const credits=node('details');
  credits.append(node('summary','Озвучка и фоновые записи'));
  for(const [text,url] of [
   ['Голоса Саши, Весперы, Мурция и гоблина · elevenlabs.io','https://elevenlabs.io/'],
+  ['Музыка и эффекты · VSCO 2 CE и Freesound · CC0','SOUND-CREDITS.md'],
   ['Restaurant ambience · stephan · Public domain','https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg'],
   ['NausetBeach · Groov3','https://commons.wikimedia.org/wiki/File:NausetBeach.ogg'],
   ['Запись прибоя и её обработка · CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/']
@@ -307,6 +344,7 @@
   const g=portrait.getContext('2d');
   if(who===kobold.name)kobold.portrait(g);
   else if(who===goblin.name)goblin.draw(g,25,53,1,0,true);
+  else if(who==='Мастер')mechanic.master(g,24,50,0,'portrait');
   else if(who==='Веспера')vespera.draw(g,24,58,8,true);
   else actors(g,'sailor',24,53,1,false,-1);
   const title=node('h2',who);
@@ -383,7 +421,8 @@
   if(!s.jobs.includes(1))s.jobs.push(1);
   save();
   return kobold.talk(dialogue,()=>{s.elixirs??=kobold.pack();award([1])});
- case 'smith':return npc(0,'Мастер искр',s.forge,'Пирог в печи с обеда. А пока все пять рун разом не загорятся, так и будем есть тесто.','Пахнет корицей! А вот и твой свёрток.');
+ case 'smith':return mechanic.talk(s,{dialogue,save,award,node,area:$('content'),close:closeModal,refresh:spots,reduced});
+ case 'guard':sound('smith');return narrate(s.guard,'Меня зовут '+s.guard+'! Осторожнее на дороге, путники!');
  case 'sailor':
   if(s.quiz?.orderUp&&!s.quiz.paid){
    const food=satchel.food(s.quiz.orderUp),pic=food.icon();
@@ -399,7 +438,7 @@
   }
   return npc(2,'Штурман',s.cargo,'На том берегу лиса, гусь и мешок зерна. А я тут сижу и гадаю, кого к утру недосчитаюсь…','Вся команда в сборе! Даже зерно цело.');
  case 'mage':return npc(4,'Звездочётка',s.lenses===3,'Вчера у Путника ещё был дом. А сегодня одна крыша, да и та осталась лишь на бумаге.','Теперь даже комета найдёт дорогу к нам!');
- case 'fire':if(s.forge)say('Все пять рун уже горят.');else puzzle('fire',()=>{s.forge=true;save();spots();say('А вот и корица!')});break;
+
  case 'goblin':
   if(!s.jobs.includes(3))s.jobs.push(3);
   if(!s.quiz){meetCollector();break}
@@ -446,6 +485,7 @@
  const pages={hall:[190,106],dock:[126,170],loft:[337,157]};
  function objects(){
   const local=rooms[s.room].filter(o=>s.gifts.length===7?!guestIds.has(o.id):(o.id!=='goblin'||!s.gifts.includes(3))&&(o.id!=='kobold'||!s.gifts.includes(1)));
+  if(s.room==='hall'&&s.guard)local.push(spot('guard',s.guard,378,153,23,23));
   if(s.jobs.includes(5)&&!s.gifts.includes(5)&&!s.memory.parts.includes(s.room)){
    local.push({hall:spot('ember','Холодный блик',41,114,24,24),dock:spot('ripple','Лишняя звезда',111,112,29,25),loft:spot('shade','Три тени',92,110,27,30)}[s.room])
   }
@@ -457,7 +497,7 @@
   return [...local,spot('page','Листок с анекдотом',...pages[s.room],24,24)]
  }
  const approaches={
-  kobold:[293,191],smith:[109,157],fire:[36,153],cat:[183,168],sailor:[118,153],
+  kobold:[293,191],smith:[118,157],guard:[349,156],cat:[183,168],sailor:[118,153],
   vespera:[142,156],mage:[191,157],scope:[294,154],sky:[188,158],up:[315,149]
  };
  function go(x,y,cb){
@@ -562,9 +602,9 @@
    return 'Сквозняк листал звёздный атлас. Всякий раз книга открывалась на одной и той же странице.';
   }
   if(active(6)&&s.pages.length===3)return 'Мурций приоткрыл один глаз. Из сумки Саши доносились три сдавленных смешка.';
-  if(!has(0)&&s.forge)return 'Запах корицы выдал мастера с головой. За спиной он прятал две прихватки.';
+  if(!has(0)&&s.guard)return 'У двери новенький стражник тихо повторял своё имя.';
   if(!has(2)&&s.cargo)return 'За стойкой развернули карту бухты. Рядом с лисой и гусём красовался большой вопросительный знак.';
-  if(active(0))return 'Мастер дул на угли. Пять рун у очага упрямо перемигивались в каком-то своём порядке.';
+  if(active(0))return 'На верстаке у камина лежал крохотный стражник. Рядом скучала чистая табличка.';
   if(active(2))return 'Штурман в третий раз пересчитал пассажиров на карте. Лиса, гусь, зерно… и всего одна лодка.';
   if(active(6))return !s.pages.includes('dock')
    ?'В щели под дверью застрял обрывок бумаги. От него пахло морской солью.'
@@ -574,8 +614,8 @@
   if(!has(4)&&has(0)&&has(2))return 'С верхнего этажа на стол упала крошечная звезда. Мурций смахнул её лапой.';
   if(!has(6)&&s.gifts.length)return 'Кот в шляпе спал на раскрытой книге. Время от времени его усы подозрительно подрагивали.';
   if(!has(2)&&s.gifts.length)return 'За стойкой моряк тихонько спорил с картой. Судя по его лицу, карта побеждала.';
-  if(!has(0)&&s.gifts.length)return 'У камина кто-то сердито стучал кочергой. В ответ из очага вылетали холодные искры.';
-  if(s.jobs.length)return 'Со стороны камина донёсся шёпот. Кто-то пытался разжечь огонь добрым словом.';
+  if(!has(0)&&s.gifts.length)return 'У камина что-то звякнуло. Мимо Саши проскакала пружинка.';
+  if(s.jobs.length)return 'От двери донеслось очень вежливое механическое покашливание.';
   return 'Стоило Саше войти, как в таверне разом стихли разговоры. Кто-то у камина слишком громко засвистел.';
  }
  function spots(){belt();document.body.dataset.room=s.room;
@@ -597,6 +637,7 @@
      bubble.hidden=true;
      celebration.cheer(clock);
      if(o.id==='sky')sound('purr');
+     else if(reduced.matches)sound('wink');
      return
     }
    }
@@ -644,8 +685,11 @@
    departure.progress=progress
   }
  }
- if(target){if(clock-footTime>.23){sound('step');footTime=clock}const dx=target.x-hero.x,dy=target.y-hero.y,d=Math.hypot(dx,dy),stride=dt*116;if(Math.abs(dx)>1)hero.dir=dx>0?1:-1;
- if(d<=stride||reduced.matches){hero.x=target.x;hero.y=target.y;hero.walk=false;target=null;const cb=onArrival;onArrival=null;if(cb)cb()}else{hero.x+=dx/d*stride;hero.y+=dy/d*stride}}
+ if(!$('modal').open&&!document.hidden)hero.boost=Math.max(0,hero.boost-dt);
+ hero.drift*=Math.exp(-dt*12);if(Math.abs(hero.drift)<.1)hero.drift=0;
+ if(target){if(clock-footTime>.23){sound('step');footTime=clock}const dx=target.x-hero.x,dy=target.y-hero.y,d=Math.hypot(dx,dy),stride=dt*(hero.boost>0?232:116);if(Math.abs(dx)>1)hero.dir=dx>0?1:-1;
+ if(d<=stride||reduced.matches){if(hero.boost>0&&!reduced.matches)hero.drift=hero.dir*5;hero.x=target.x;hero.y=target.y;hero.walk=false;target=null;const cb=onArrival;onArrival=null;if(cb)cb()}else{hero.x+=dx/d*stride;hero.y+=dy/d*stride}}
+ music.position(hero.x);
  walkPier(dt);
  WorldArt.draw(s.room,objects(),hero,reduced.matches?0:clock,s,target,
   clock-catClicked<1.6||(!bubble.hidden&&$('who').textContent===wizardName),departure);

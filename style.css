@@ -343,3 +343,29 @@ dialog:has(.conversation) #dismiss{z-index:2;right:13px;top:11px;background:none
 @media(max-width:520px){.elixirs{grid-template-columns:repeat(2,minmax(0,1fr))}.elixirs button{flex-direction:row;font-size:11px}.elixirs canvas{width:32px}}
 
 body[inert]::after{content:"";position:fixed;inset:0;background:#090610;z-index:1000;opacity:var(--blackout,0)}
+
+/* The brass workbench */
+dialog:has(.workshop){width:min(680px,97vw);padding:20px clamp(10px,3vw,26px);background:radial-gradient(ellipse at top,#573031,#241824 74%)}
+.workshop h2{margin:5px 0 12px;color:#ffe4a3}
+.workshop>canvas:first-of-type{display:block;width:100%;border:2px solid #ba7847;box-shadow:0 3px 8px #120c14}
+.sockets,.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:9px 0}
+.socket{border:1px dashed #b39569;background:repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 13px),#18414a;justify-content:start;padding:7px;text-align:left}
+.socket.target{outline:2px solid #ffdc7f}
+.socket i,.socket canvas{width:32px;flex-shrink:0;text-align:center;color:#ffdf9a;font-size:23px}
+.socket b{color:#f9dd99;font: bold 16px Georgia}
+.socket small{display:block;color:#b3e1da;letter-spacing:0;font:13px/1.2 system-ui}
+.parts{grid-auto-flow:column;grid-template-rows:repeat(3,1fr)}
+.parts button{padding:3px 7px;justify-content:start;background:linear-gradient(110deg,#5b3430,#36202b);touch-action:none;cursor:grab;font:16px Georgia}
+.parts canvas{width:36px}
+.parts button[aria-pressed=true]{border-color:#79daca;background:#1a4144;color:#94efdc}
+.drag-part{position:fixed;transform:translate(-50%,-50%);width:59px;pointer-events:none;z-index:10;filter:drop-shadow(0 6px 6px #160918)}
+.mechanic-note{font:17px/1.25 Georgia;min-height:2.55em;display:grid;align-items:center;margin:10px 0}
+.lever:before{content:'';width:11px;height:11px;border-radius:50%;background:#c63222;box-shadow:inset 2px 2px #ff9475,0 3px #672126}
+.lever:disabled{opacity:.55;cursor:default}
+.engrave canvas{width:115px}
+.engrave input{display:block;text-align:center;margin:14px auto;padding:10px;width:95%;background:#4b2821;color:#ffdf97;font:22px Georgia;border:3px double #dc984c}
+@media(max-width:540px){
+ .socket,.parts button{flex-direction:column;text-align:center;gap:1px;padding:3px 1px;font-size:14px}
+ .socket b{font-size:14px}.socket small{font-size:11px}.socket canvas,.parts canvas{width:29px}
+ .mechanic-note{font-size:15px;min-height:3.75em}
+}

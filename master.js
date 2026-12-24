@@ -1,0 +1,318 @@
+// The workshop shares its pixel art with the tavern, bag and feast.
+const mechanic=(()=>{
+ const ink='#281a2c',brass='#e39439',light='#ffe49a',rust='#904328',blue='#6bf5e8';
+ const paint=g=>(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+ function pixels(g,x,y,rows){
+  const r=paint(g),pal={k:ink,b:'#5c3030',c:rust,r:'#cf5522',o:'#ff923f',y:brass,l:light,s:'#ffc38e',p:'#cd795e',t:'#276475',a:blue,w:'#fff9ce',g:'#397c72',m:'#87849b'};
+  rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(pal[v])r(x+i,y+j,1,1,pal[v])}))
+ }
+ function steam(g,x,y,t){
+  const r=paint(g);
+  g.save();
+  for(let i=0;i<6;i++){
+   const p=(t*1.6+i/6)%1;
+   g.globalAlpha=(1-p)*.65;
+   r(x+Math.sin(p*8+t*4)*2,y-p*12,1+Math.floor(p*4),2,'#ffedd2')
+  }
+  g.restore()
+ }
+ function gear(g,x,y,d,a,color=brass){
+  const r=paint(g);
+  for(let i=0;i<8;i++){
+   const b=i*Math.PI/4+a;
+   for(let j=1;j<=d;j++)r(x+Math.sin(b)*j-1,y+Math.cos(b)*j-1,2,2,color)
+  }
+  r(x-1,y-1,2,2,light)
+ }
+ function fan(g,t){
+  const r=paint(g);
+  r(4,4,24,24,ink);r(3,7,26,17,rust);r(5,5,21,21,brass);r(6,5,19,2,light);
+  r(8,8,16,16,'#194960');r(6,25,20,2,rust);
+  for(const x of [6,24])for(const y of [6,24])r(x,y,2,2,'#fff5b4');
+  for(let i=0;i<6;i++)for(let j=2;j<7;j++){
+   const a=t*7+i*Math.PI/3+j*.12;
+   r(15+j*Math.cos(a),15+j*Math.sin(a),j>4?3:2,2,j>5?'#35b5c3':blue)
+  }
+  r(14,14,4,4,light);r(15,15,2,2,brass);
+  r(21,1,5,4,rust);r(20,1,7,2,light);
+  if(t)steam(g,23,3,t)
+ }
+ function machine(g,x,y,t,awake=true){
+  g.save();g.translate(Math.round(x),Math.round(y));
+  const r=paint(g);
+  pixels(g,-9,-18,[
+   '   kkkkkkkkkkk','  kyllyyyyyyyck',' kyyyyyyyyyyycck','kbykkkkkkkkkkbybk',
+   'kcykttttttttkycck','kbykttttttttkybbk',' kyyyyyyyyyyycck','  kbcyllyyyycbk',
+   '   kkkbbbbbkkk',' kkyyyyyyyyyyykk',' kylkytttttykylk',' kcckytttttykcck',
+   ' kmbkytttttykbmk',' kkbkyyyyyyykbkk','   kbbbbbbbbbk','    kcckkkcck','   kycckkkycck','   kkkkkkkkkkk'
+  ]);
+  if(awake){
+   for(const dx of [-4,1])r(dx,-14,2,t%4>3.78?1:2,blue);
+   r(-2,-7,3,2,blue);r(-1,-21,1,3,light);r(-2,-22,3,2,'#fa5940')
+  }
+  g.restore()
+ }
+ function master(g,x,y,t,mode='bench'){
+  const bench=mode==='bench',party=mode==='party',p=t%8;
+  const r=paint(g),vent=p>6.35,hit=p>1&&p<3.2;
+  g.save();g.translate(Math.round(x),Math.round(y));g.scale(2,2);
+  if(bench)r(-12,-2,25,3,'#21132299');
+  pixels(g,-12,-20,[' kkk',' kmyk',' kcyk',' kcyk','kyyyyk','klmmybk','kywryk','kcyybk','kbbcbk','kyyyyk','kbccbk','kkkkkk']);
+  if(vent)steam(g,-11,-20,p);
+  pixels(g,-9,-13,[
+   '  kkkkkkkkkkkkkk',' kggggyyggggyyggk','kggggyyccbbccygggk','kgggyyyyyyyyyygggk',
+   'kgtkybccccccbyktgk','kgtkybccyyccbyktgk','kskkybccbbccbykksk','kkkkyyyyyyyyyykkkk',
+   '   kbbbbbbbbbbk','   kmmmbkkbmmmk','   kbbbk  kbbbk','  kyccbk  kbccyk','  kkkkkk  kkkkkk'
+  ]);
+  g.save();
+  g.translate(bench&&p<3?1:0,hit?Math.round(Math.sin(p*9)):vent?-1:0);
+  pixels(g,-9,-24,[
+   '     kkkkkkkk','   kkbccyyyycbk','  kbcoylllllyybk','  kbbcccyyyccbbk',
+   ' kbyyyyybbyyyyybk',' kbywattyyatwtybk',' kbyattbyyattbybk','  kyyyyyssyyyyyk',
+   ' kprrsspssprrrpk','  kcrrooooorrrk','  kcroowwwwoock','  kcorrrrrrorck',
+   '   krrooroorck','   kcrrororrck','    kcroorock','    kyrkkkryk','    kck   kck'
+  ]);
+  if(p>3.25&&p<5){r(-5,-19,1,1,'white');r(2,-19,1,1,'white')}
+  if(vent){r(-6,-11,2,2,brass);r(5,-11,2,2,brass)}
+  g.restore();
+  g.save();
+  g.translate(8,party?-12:-8);
+  g.rotate(party?-.4+.3*Math.sin(t*4):hit?-.45+.6*Math.sin(p*9):p>4&&p<5.6?-1.35:.38);
+  pixels(g,-2,-9,['mk km','wm mm',' mmm ','  m  ','  m  ','  m  ','  m  ','  m  ',' sss ',' spp ']);
+  g.restore();
+  if(party){r(7,-14,5,6,rust);r(7,-14,5,1,light);r(7,-10,5,1,brass)}
+  if(bench){
+   for(const dx of [-10,9]){r(dx,-6,3,7,ink);r(dx+1,-6,1,6,rust)}
+   r(-12,-7,26,4,ink);r(-12,-7,26,1,light);r(-11,-6,24,2,rust);
+   r(-10,-8,8,2,'#6faeaa');r(-9,-8,6,1,'#eee0ab');
+   gear(g,7,-8,3,t,'#b36333');gear(g,1,-7,2,-t,'#60717a');
+   r(-9,-5,9,3,'#da9a53');r(-8,-4,7,1,ink);r(-7,-5,1,2,'#aa382a');
+   if(hit&&Math.sin(p*9)>.75){
+    r(9,-12,1,1,light);r(11,-11,1,1,light)
+   }
+   if(p>3&&p<4.4){
+    const u=(p-3)/1.4;
+    for(let i=0;i<5;i++)r(7+7*u+i%2,-9-15*Math.sin(u*Math.PI)-i,2,1,i%2?'#839eb1':'#fff3b1')
+   }
+  }
+  g.restore()
+ }
+ function jet(g,h,t){
+  g.save();g.translate(Math.round(h.x)-h.dir*14,Math.round(h.y)-16);g.scale(.52,.52);
+  g.translate(-16,-16);fan(g,t);
+  if(h.walk&&t)for(let i=0;i<16;i++){
+   const u=(i/16+t*2)%1;
+   g.globalAlpha=1-u;
+   paint(g)(13-h.dir*(8+55*u),16+Math.sin(4*i+t*8)*u*13,4,3,i%4?blue:light)
+  }
+  g.restore()
+ }
+ const parts=[
+  ['Пружина','Держит завод ровно одну смену. Подходит для сухого корпуса.'],
+  ['Котёл','Требует воды. На крышке следы чайных листьев.'],
+  ['Зелье','Красное. Тикает. Мастер просил его не трогать.'],
+  ['Свисток','Слышно за три деревни. Словарный запас в одну ноту.'],
+  ['Пластинка','Нацарапано «Личное. При детях не включать».'],
+  ['Граммофон','В раструбе тихонько звучит знакомое предупреждение.'],
+  ['Колёса','Отличные подшипники. Тормоза в комплект не входят.'],
+  ['Шестерни','Поворачивают голову, пока ноги стоят на месте.'],
+  ['Турбина','Для быстрого отступления. Или очень быстрого наступления.']
+ ];
+ function icon(i){
+  const c=document.createElement('canvas');c.width=c.height=32;
+  const g=c.getContext('2d'),r=paint(g);
+  if(i===8)fan(g,0);
+  if(i===7){gear(g,12,17,9,0);gear(g,24,9,5,.3,blue)}
+  if(i===0)for(let j=0;j<5;j++){
+   r(8,6+4*j,16,3,'#8594a9');r(9,6+4*j,14,1,'#fff7d5');r(21,7+4*j,3,4,'#586182')
+  }
+  if(i===1||i===2){
+   r(12,4,8,10,brass);r(10,4,12,3,light);r(6,12,20,15,ink);
+   r(8,11,16,14,i===2?'#d33546':rust);r(6,15,20,7,i===2?'#ff5151':brass);
+   r(10,13,3,6,light);r(10,25,12,2,rust);
+   if(i===1){r(6,17,20,3,rust);r(23,7,4,12,light)}
+  }
+  if(i===4||i===6){
+   g.save();if(i===6)g.scale(.72,.72);
+   for(const x of i===6?[16,30]:[16]){
+    const y=i===6?23:16;
+    for(const [d,color] of [[13,i===4?'#735677':light],[11,ink],[8,'#473449'],[6,ink],[4,i===4?'#ff634e':brass],[1,light]]){
+     g.fillStyle=color;g.beginPath();g.arc(x,y,d,0,7);g.fill()
+    }
+   }g.restore()
+  }
+  if(i===3){r(5,11,22,10,blue);r(7,9,11,14,'#409ca8');r(9,11,7,9,ink);r(21,11,3,3,ink);r(7,9,11,2,light)}
+  if(i===5){
+   r(5,22,21,6,rust);r(7,21,17,2,light);r(9,12,4,10,brass);
+   for(let j=0;j<13;j++)r(11+j,12-j*.6,2,3+j,brass);
+   r(23,4,3,17,light);r(24,7,3,11,rust)
+  }
+  return c
+ }
+ function talk(s,{dialogue,save,award,node,area,close,refresh,reduced}){
+  const say=(text,opts,aside)=>dialogue('Мастер',text,opts,{aside});
+  const w=s.workshop??={parts:[null,null,null]};
+  const later=['Я ещё загляну.',close];
+  function story(){
+   say('Триста лет я у ворот стоял, путников предупреждал. И тут один спросил, как меня зовут. А я… не знаю. Триста лет, а разработчики даже имя не прописали!',[['И что ты решил?',offer]])
+  }
+  function offer(){
+   say('Ушёл искать имя. Только некому теперь у ворот стоять. Я тут сменщика почти собрал. Подсобишь?',[['Засучить рукава',bench,'action'],['А что у тебя в ранце?',pack],later])
+  }
+  function pack(){
+   say('Девяносто девять зелий лечения. Берегу для настоящего дракона.',[['А те двенадцать?',()=>say('Тренировочные.',[[s.guard?'Ладно. Береги себя.':'Давай сюда ключ.',s.guard?close:offer]])],later])
+  }
+  function name(){
+   const form=node('form',undefined,'engrave'),input=node('input'),submit=node('button','Выгравировать','take');
+   input.maxLength=18;input.required=true;input.placeholder='Имя стражника';input.setAttribute('aria-label',input.placeholder);
+   const portrait=node('canvas');portrait.width=40;portrait.height=30;
+   machine(portrait.getContext('2d'),20,27,1);
+   form.append(portrait,node('h2','«А как меня зовут?»'),node('p','Мастер медленно повернулся к Саше. «Да чтоб тебя…»'),input,submit);
+   form.onsubmit=e=>{
+    e.preventDefault();
+    const value=input.value.trim().replace(/\s+/g,' ');
+    if(!value){input.focus();return}
+    s.guard=value;save();refresh();music.effect('smith');thanks()
+   };
+   area.replaceChildren(form);input.focus()
+  }
+  function thanks(){
+   say('А мне на это триста лет понадобилось. Держи турбину, Саша. С ней уж точно на одном месте не застоишься!',[['Принять турбину',()=>award([0]),'action']], 'Стражник гордо выпрямился. «Меня зовут '+s.guard+'!»')
+  }
+  function bench(){
+   if(w.fixed)return name();
+   if(!s.jobs.includes(0))s.jobs.push(0);
+   save();refresh();
+   const box=node('section',undefined,'workshop'),stage=node('canvas'),slots=node('div',undefined,'sockets'),rack=node('div',undefined,'parts');
+   const note=node('div','Подбери детали по чертежу. Нажми на деталь или перетащи её в гнездо.','mechanic-note');
+   note.setAttribute('aria-live','polite');
+   const lever=node('button','Потянуть рычаг','take lever');
+   stage.width=300;stage.height=79;
+   box.append(node('small','МАСТЕРСКАЯ  ·  ЧЕРТЁЖ № 300'),node('h2','Вакансия открыта'),stage,slots,rack,note,lever);
+   area.replaceChildren(box);area.parentElement.scrollTop=0;
+   let test=null,start=0;
+   const picks=w.parts;
+   const labels=['Завод','Голос','Привод'],clues=['Без воды и огня','Произносит слова вежливо','Ноги остаются на месте'];
+   function render(){
+    slots.replaceChildren();
+    picks.forEach((v,j)=>{
+     const socket=node('button',undefined,'socket');
+     socket.dataset.slot=j;socket.disabled=test!==null;
+     const text=node('span');
+     text.append(node('b',v===null?labels[j]:parts[v][0]),node('small',clues[j]));
+     socket.append(v===null?node('i','+'):icon(v),text);
+     socket.onclick=()=>{
+      picks[j]=null;save();music.effect('latch');render();note.textContent=clues[j]
+     };
+     slots.append(socket)
+    });
+    [...rack.children].forEach((el,i)=>{
+     el.setAttribute('aria-pressed',picks.includes(i));el.disabled=test!==null
+    });
+    lever.disabled=picks.includes(null)||test!==null
+   }
+   function fit(i){
+    if(test!==null)return;
+    picks[Math.floor(i/3)]=i;save();music.effect('latch');
+    note.textContent=parts[i][1];render()
+   }
+   parts.forEach(([label,desc],i)=>{
+    const part=node('button');part.append(icon(i),node('span',label));
+    part.title=desc;part.setAttribute('aria-label',label);
+    part.onmouseenter=part.onfocus=()=>{if(test===null)note.textContent=desc};
+    let moved=false;
+    part.onclick=e=>{if(!moved||!e.detail)fit(i)};
+    part.onpointerdown=e=>{
+     if(e.button!==0||!e.isPrimary)return;
+     moved=false;part.setPointerCapture(e.pointerId);
+     const ghost=icon(i);ghost.className='drag-part';
+     part.onpointermove=v=>{
+      if(!moved&&Math.hypot(v.clientX-e.clientX,v.clientY-e.clientY)<6)return;
+      if(!moved){box.append(ghost);slots.children[Math.floor(i/3)].classList.add('target')}
+      moved=true;ghost.style.left=v.clientX+'px';ghost.style.top=v.clientY+'px'
+     };
+     part.onlostpointercapture=()=>{ghost.remove();part.onpointermove=null;slots.querySelector('.target')?.classList.remove('target')};
+     part.onpointerup=v=>{
+      if(!moved)return;
+      const under=document.elementFromPoint(v.clientX,v.clientY);
+      if(under===stage||Number(under?.closest('.socket')?.dataset.slot)===Math.floor(i/3))fit(i);
+      else note.textContent='Гнездо «'+labels[Math.floor(i/3)]+'» отмечено на чертеже.'
+     }
+    };
+    rack.append(part)
+   });
+   const failures={
+    1:['Котёл вскипел.','«Он нам чай заварил. А ворота кто сторожить будет?»','steam'],
+    2:['Тик. Тик. Тик…','«А. Вот куда я его положил». Из копоти моргают два глаза.','thump'],
+    3:['Фью-у-у!','«Убедительно. Но что именно он хотел сказать?»','whistle'],
+    4:['«ОСТОРОЖНЕЕ НА ДОРОГЕ, ТЫ МЕЛКИЙ…»','Мастер выдёргивает пластинку. «Это я для личного пользования записывал».','scratch'],
+    6:['Стражник носится по верстаку.','«Патрулирует. Уже неплохо».','ratchet'],
+    8:['ПШ-Ш-Ш!','За окном грохот. «Ну, дорогу он теперь точно знает».','steam']
+   };
+   lever.onclick=()=>{
+    test=picks.find(i=>failures[i])??'ok';start=performance.now();render();
+    note.textContent=failures[test]?.[0]||'«Осторожнее на дороге, путники!»';
+    music.effect('ratchet');if(test==='ok')music.reward();else music.effect(failures[test][2])
+   };
+   const g=stage.getContext('2d');
+   function frame(now){
+    if(!box.isConnected||!box.closest('dialog').open)return;
+    const age=(now-start)/1000,t=reduced.matches?0:now/1000,r=paint(g);
+    r(0,0,300,79,'#291724');
+    for(let i=0;i<15;i++){
+     r(i*20,0,19,64,i%2?'#492631':'#512c2c');
+     r(i*20+2,0,1,65,'#653536');r(i*20+8,8,2,2,brass)
+    }
+    for(const x of [30,271]){
+     gear(g,x,24,16,t*.22,rust);gear(g,x+14,39,7,-t*.5);
+     const glow=g.createRadialGradient(x,48,1,x,48,48);
+     glow.addColorStop(0,'#ffb43dbc');glow.addColorStop(1,'#fc762000');r(x-48,0,96,79,glow);
+     r(x-3,46,6,19,light);r(x-1,39,2,7,'#ffab3d');r(x-2,41+Math.sin(t*7),4,4,'#fff9ab')
+    }
+    if(!reduced.matches)for(const x of [30,271])r(x,39+Math.cos(t*9),1,3,'#fffed2');
+    r(0,62,300,17,'#723b2a');r(0,64,300,2,brass);r(0,70,300,3,'#3b2027');
+    const u=reduced.matches?0:Math.min(1,age);
+    master(g,76,63,t,'portrait');
+    r(98,58,27,6,'#417380');r(99,58,25,1,'#93d1c5');
+    for(let i=0;i<5;i++)r(100+i*4,60,2,2,'#a8e6d3');
+    gear(g,115,58,4,.2);gear(g,186,59,5,.3,rust);
+    if(test===2&&u>.3){
+     r(60,22,32,14,'#291b29');r(66,27,4,3,light);r(81,27,4,3,light)
+    }
+
+    g.save();g.translate(150+(test===6?Math.sin(u*14)*80:0),63-(test===8?u*u*145:0));
+    g.scale(2.5,2.5);machine(g,0,0,t,test!==null);
+    if(test===1)steam(g,6,-14,t);
+    if(test===2){
+     r(-9,-17,17,14,'#291a22');r(-5,-14,2,2,light);r(1,-14,2,2,light);
+     if(u<.35)gear(g,0,-12,u*31,t,light)
+    }
+    if(test===3||test===4)for(let i=0;i<3;i++)r(9+i*2,-13+(i-1)*3,1,2,light);
+    if(test===8)steam(g,6,0,t);
+    g.restore();
+    for(let j=0;j<3;j++){
+     r(200,13+16*j,32,12,ink);r(202,15+j*16,28,8,'#513139');
+     if(picks[j]!==null)r(203,16+16*j,26,6,test===picks[j]?'#ff6043':blue)
+    }
+    if(test!==null&&age>1.45){
+     if(test==='ok'){
+      w.fixed=true;save();
+      say('Работает! Ну наконец-то!',[['Подойти к стражнику',name,'action']],'Стражник потянул Мастера за рукав.');return
+     }
+     if(test===8)music.effect('thump');
+     note.textContent=failures[test][1];test=null;render()
+    }
+    requestAnimationFrame(frame)
+   }
+   render();requestAnimationFrame(frame)
+  }
+  if(s.guard)return s.gifts.includes(0)?say('Осторожнее на дороге, путники! Тьфу, старая привычка…',[['Заглянуть в ранец',pack,'action'],later]):thanks();
+  if(s.jobs.includes(0))return say('А, смена пришла! Всё как оставили. Почти.',[['За верстак',bench,'action'],['Что у тебя в ранце?',pack],later]);
+  say('Осторожнее на дороге, путники!\nТьфу ты. Триста лет одной и той же работы. До сих пор по привычке.',[
+   ['А что случилось с дорогой?',()=>say('За триста лет? Дважды перебежала курица.',[['А ты кто?',story]])],
+   ['Ты вообще кто?',story],
+   ['У тебя из рюкзака идёт дым.',()=>{music.effect('steam');say('Так я и думал.',[['А ты кто такой?',story],['Заглянуть в ранец',pack,'action']],'Гном стучит ключом по ранцу. Дыма становится вдвое больше.')}],later
+  ])
+ }
+ return {master,machine,jet,fan,talk}
+})();

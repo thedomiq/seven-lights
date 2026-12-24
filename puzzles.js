@@ -1,8 +1,7 @@
 function puzzle(type,finish){
  const area=document.querySelector('#content'),modal=document.querySelector('#modal');
- let lamps=[false,false,true,false,false],bank=[0,0,0],boat=0,route=[],message='',hint=false;
+ let bank=[0,0,0],boat=0,route=[],message='',hint=false;
  const config={
- fire:['Руны очага','Зажги все пять рун. Каждая меняет своё состояние и состояние соседей.','Начни со второй руны, затем попробуй четвёртую.'],
  cargo:['Ночной перевоз','Перевези лису, гуся и зерно к таверне. В лодке место для тебя и одного пассажира. Без присмотра лиса съест гуся, а гусь — зерно.','Сначала перевези гуся. Когда доставишь лису, забери гуся обратно.'],
  stars:['Знак путника','Начерти созвездие одним росчерком. Каждую нить можно пройти только один раз. В одну звезду можно вернуться несколько раз.','Начни с нижней левой звезды. Пройди по диагонали и обведи крышу.']
  }[type];
@@ -22,10 +21,6 @@ function puzzle(type,finish){
   area.innerHTML='<small>ИСПЫТАНИЕ</small><h2>'+config[0]+'</h2><p>'+config[1]+'</p>';
   const grid=document.createElement('div');grid.className='puzzle '+type;
   area.append(grid);let won=false;
-  if(type==='fire'){
-   lamps.forEach((v,i)=>{const b=button(['ᚱ','ᛟ','ᚠ','ᛉ','ᚹ'][i],()=>{music.effect('rune',i);lamps=lamps.map((on,j)=>Math.abs(i-j)<=1?!on:on);render()},v?'lit':'');b.setAttribute('aria-label','Руна '+(i+1));b.setAttribute('aria-pressed',v);grid.append(b)});
-   won=lamps.every(Boolean)
-  }
   if(type==='cargo'){
    for(let side=0;side<2;side++){
     const shore=document.createElement('div');shore.textContent=['Остров','Таверна'][side]+(side===boat?' ⚓':'');
@@ -45,7 +40,7 @@ function puzzle(type,finish){
     },prev===i?'lit':'');b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label','Звезда '+(i+1));grid.append(b)
    });won=route.length===edges.length+1
   }
-  if(won){music.reward();area.replaceChildren();const h=document.createElement('h2');h.textContent={fire:'Огонь разгорелся!',cargo:'Все на берегу!',stars:'Созвездие сияет!'}[type];area.append(h,button('Вернуться',()=>modal.close(),'take'));finish();return}
+  if(won){music.reward();area.replaceChildren();const h=document.createElement('h2');h.textContent={cargo:'Все на берегу!',stars:'Созвездие сияет!'}[type];area.append(h,button('Вернуться',()=>modal.close(),'take'));finish();return}
   const msg=document.createElement('p');msg.className='credited';msg.textContent=message||(hint?config[2]:'');area.append(msg);
   if(type==='stars')area.append(button('Отменить ход',()=>{route.pop();render()}));
   area.append(button('Заново',()=>puzzle(type,finish)),button('Подсказка',()=>{hint=!hint;render()}))

@@ -9,7 +9,7 @@ const satchel=(()=>{
  // A sixth pastry only survives in saves made with the previous menu.
  const legacy=['маковый рулет','Маковый рулет с ванилью','Под золотистой корочкой — густая маковая начинка. На пальцах остаётся ванильная пудра.'];
  const descriptions=[
-  'У этого ключа всего один зубец. На бородке мелко выгравировано «После шести».',
+  'Чудесный предмет · Необычный. Удваивает скорость на 15 секунд. Один заряд восстанавливается за минуту. При запуске владелец громко говорит «ПШ-Ш-Ш». Скрытность проверяется с помехой.',
   'Под крышкой позвякивают восемь флаконов. На двух вместо этикеток остались следы мелких зубов.',
   'Стрелка поворачивается к тому, кто сейчас вспоминает о тебе.',
   'Алую печать кто-то пытался надкусить. Под ней поблёскивают незнакомые руны.',
@@ -110,5 +110,5 @@ const satchel=(()=>{
   for(const id of s.gifts)items.push({name:gifts[id].name,description:descriptions[id],kind:'Подарок',icon:()=>WorldArt.icon(id),id});
   return items
  }
- return {menu:menu.map(row=>row[0]),list,food,icon}
+ return {turbine:descriptions[0],menu:menu.map(row=>row[0]),list,food,icon}
 })();

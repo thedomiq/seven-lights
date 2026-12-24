@@ -25,9 +25,8 @@ const actors=(()=>{
  const hats={
  hero:['     kkkk      ','   kkhhhdkk    ','  khhhdhhhdk   ',' khhddhhhhhdk  ',' khdhhhhdddhk  ',' kdhhdhdfhddk  '],
  mage:['          kgk  ','        kklk   ','      kkcck    ','     kclcck    ','    kclbccck   ','   kcclcccbck  ','   kggggggggk  ',' kklcccgcccclkk','kbbbbblllbbbbbk'],
- sailor:['      kkk      ','kk  kkccckk  kk','kckkcccgccckkck','kclcccgsgccclck',' kbcccbgbcccbk ','  kgggggggggk  '],
- smith:['    kkkkkkk    ','  kkhhhhhhhkk  ',' khhhdhhhdhhhk ',' kdbgggbgggbdk ',' kbgllgggllgbk ','  kggggbggggk  ']};
- const palettes={hero:['#238277','#82e3be','#bd563d','#703340'],mage:['#7557ac','#d4afff','#d7d9ff','#857bb3'],sailor:['#1b4964','#51acbd','#76412e','#51303a'],smith:['#ae4330','#fa9564','#673528','#452538']};
+ sailor:['      kkk      ','kk  kkccckk  kk','kckkcccgccckkck','kclcccgsgccclck',' kbcccbgbcccbk ','  kgggggggggk  ']};
+ const palettes={hero:['#238277','#82e3be','#bd563d','#703340'],mage:['#7557ac','#d4afff','#d7d9ff','#857bb3'],sailor:['#1b4964','#51acbd','#76412e','#51303a']};
  palettes.bard=['#a83865','#ea87ae','#ffce72','#9f4935'];
  palettes.druid=['#48693c','#a0d456','#e8bb7a','#975642'];
  palettes.knight=['#536683','#b3d5eb','#c1ccdb','#627893'];
@@ -68,7 +67,6 @@ const actors=(()=>{
     g.fillRect(2,-18,1,1);
   }
   if(id==='mage')paint(['  l  ',' lgl ','lgggl',' lgl ','  g  ',...Array(15).fill('  d  ')],6,-22);
-  if(id==='smith')paint(['ddssdd','dhhhd ',' dhd  ','  d   '],-2,-16);
   if(id==='sailor')paint(['bbb','bb ','b  '],1,-18);
   g.restore()
  }

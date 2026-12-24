@@ -90,7 +90,7 @@ const WorldArt=(()=>{
    decor.rug();
    g.save();g.globalCompositeOperation='lighter';
    const glow=g.createRadialGradient(44,110,1,44,110,34);
-   glow.addColorStop(0,'rgba(255,135,20,'+(.14+.06*Math.sin(t*7)+(s.forge?.19:0))+')');glow.addColorStop(1,'#ff912000');g.fillStyle=glow;g.fillRect(8,70,75,77);
+   glow.addColorStop(0,'rgba(255,135,20,'+(.14+.06*Math.sin(t*7))+')');glow.addColorStop(1,'#ff912000');g.fillStyle=glow;g.fillRect(8,70,75,77);
    for(let i=0;i<9;i++)r(43+Math.sin(i*31+t)*6,123-(i*11+t*13)%26,1,1,'#fb842e');
    g.restore()
   }
@@ -112,18 +112,22 @@ const WorldArt=(()=>{
    moonlight.gleam(g,x,y-10,15,'#ab83ffa3');
    moonlight.star(g,x,y-10,6+2*Math.sin(4*t),'#ffeaff')
   }
+  if(room==="hall"&&s.guard)mechanic.machine(g,378,152,t);
   const cast=objects.filter(o=>['kobold','vespera','smith','mage','sailor','cat','goblin'].includes(o.id));
   for(const a of [...cast,hero].sort((a,b)=>a.y-b.y)){
    if(a===hero&&hero.fall)actors.stumble(g,a.x,a.y,hero.dir,hero.fall);
    else if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t);
-   else if(a===hero)actors(g,'hero',hero.x,hero.y,t,hero.walk,hero.dir);
+   else if(a===hero){
+    actors(g,'hero',hero.x+hero.drift,hero.y,t,hero.walk,hero.dir);
+    if(hero.boost>0)mechanic.jet(g,hero,t)
+   }
    
    else {
     if(a.id==='kobold')kobold.draw(g,a.x,a.y,t);
     if(a.id==='vespera')vespera.draw(g,a.x,a.y,t);
     if(a.id==='goblin')goblin.draw(g,a.x,a.y,t,0,false,a.pose);
     if(a.id==='cat')decor.manuscript(a.x,a.y,t,cat,s.gifts.includes(6),catAwake,hero.x);
-    if(a.id==='smith')decor.hearth(a.x,a.y,t);
+    if(a.id==='smith')mechanic.master(g,a.x,a.y,t);
     if(a.id==='sailor')decor.counter(a.x,a.y,t);
     if(a.id==='mage')decor.astronomer(a.x,a.y,t,s.lenses===3);
     const index={kobold:1,vespera:5,goblin:3,cat:6,smith:0,mage:4,sailor:2}[a.id];
@@ -142,7 +146,7 @@ const WorldArt=(()=>{
   }
  }
  function icon(index){const c=document.createElement('canvas');c.width=c.height=32;pen=c.getContext('2d');const gold='#f5c46f',edge='#946648',gem='#78b9ad';switch(index){
- case 0:r(6,6,11,10,gold);pen.clearRect(9,9,5,4);r(14,14,4,5,gold);r(17,18,4,5,gold);r(20,21,7,4,gold);r(23,18,3,4,gold);break;
+ case 0:mechanic.fan(pen,0);break;
  case 1:pen.drawImage(kobold.chest(),0,0);break;
  case 2:r(13,3,6,5,gold);p([[8,8],[23,8],[28,14],[26,23],[20,28],[10,27],[4,20],[4,14]],gold);p([[9,11],[21,11],[24,17],[20,24],[11,24],[7,19]],'#43686a');p([[22,12],[17,20],[11,23],[15,16]],'#f6e8bc');break;
  case 3:

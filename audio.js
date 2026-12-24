@@ -1,26 +1,7 @@
 const music=(()=>{
-  let ctx,master,noise,room,enabled=true,nextBeat,beat;
+  let ctx,master,noise,room,enabled=true;
   const buses={};
   const pitch=note=>440*2**((note-69)/12);
-  const scores={
-    // Six eighths per bar, plucked strings, bass and frame drum.
-    hall:{step:.185,bass:[50,55,50,45,47,55,45,50],melody:[
-      66,69,71,69,66,62, 67,71,74,71,69,67,
-      66,69,74,73,71,69, 64,0,66,64,61,57,
-      62,66,71,74,73,71, 67,71,74,76,74,71,
-      69,73,76,73,69,64, 66,64,62,62,0,0]},
-    dock:{step:.39,bass:[45,41,48,43,45,41,43,45],melody:[
-      64,0,0,60,62,64, 65,0,60,0,57,0,
-      67,0,64,0,60,64, 62,0,0,59,0,0,
-      60,64,69,0,67,64, 65,0,0,60,0,57,
-      59,62,67,0,62,0, 60,0,57,0,0,0]},
-    loft:{step:.52,bass:[38,46,41,48,38,43,45,38],melody:[
-      74,0,81,0,77,0, 70,0,0,77,0,74,
-      69,72,0,81,0,0, 79,0,76,0,0,72,
-      77,0,81,86,0,0, 82,0,79,0,74,0,
-      76,0,81,0,73,0, 74,0,0,0,0,0]}
-  };
-
   function gain(dest,value){
     const node=ctx.createGain();
     node.gain.value=value;
@@ -92,103 +73,137 @@ const music=(()=>{
     source.buffer=buffer;
     source.loop=true;
     source.loopEnd=end/buffer.sampleRate;
-    source.connect(gain(buses[name],name==='hall'?.21:.35));
+    source.connect(gain(buses[name],name==='hall' ? .19 : .185));
     source.start()
   }
-  function playBeat(delay){
-    const score=scores[room],bus=buses[room];
-    const index=beat%score.melody.length,step=index%6;
-    const bass=pitch(score.bass[Math.floor(index/6)]);
-    const f=pitch(score.melody[index]);
-    if(room==='hall'){
-      if(step%3===0){
-        tone(bass,.69,.113,delay,bass,bus,.009,'triangle');
-        tone(109,.21,.08,delay,55,bus)
-      }else{
-        tone(bass*1.5,.25,.045,delay,bass*1.5,bus,.01,'triangle');
-        rustle(4600,.084,.024,delay,bus)
-      }
-      if(score.melody[index]){
-        tone(f,.48,step%3?.068:.089,delay,f,bus,.009,'triangle');
-        tone(f*2,.18,.029,delay,f*2,bus)
-      }
-      if(beat%19===8)clink(bus,delay);
-      if(Math.random()<.28)rustle(1250,.075,.05,delay,bus,.002);
+  // Decode the effects once. The sprite uses seconds so the browser can resample it.
+  const decode=data=>ctx.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer);
+  const lastCue={},tracks={},loading=new Set();
+  let bank,fire,listenerX=144,feasting=false,selected,nextEvent=0,event=0;
+  function play(key,volume,pan=0,rate=1,delay=0,dest=master,repeat=false){
+    if(!bank)return;
+    const pool=foleyCues[key];
+    let choice=Math.floor(Math.random()*pool.length);
+    if(pool.length>1&&choice===lastCue[key])choice=(choice+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;
+    lastCue[key]=choice;
+    const [offset,length]=pool[choice];
+    const src=ctx.createBufferSource(),amp=gain(dest,volume);
+    src.buffer=bank;
+    src.playbackRate.value=rate;
+    if(ctx.createStereoPanner){
+      const p=ctx.createStereoPanner();
+      p.pan.value=pan;src.connect(p);p.connect(amp)
+    }else src.connect(amp);
+    if(repeat){
+      src.loop=true;src.loopStart=offset;src.loopEnd=offset+length;
+      src.start(ctx.currentTime,offset)
     }else{
-      if(step===0){
-        tone(bass,3.9,.079,delay,bass,bus,.38);
-        tone(bass*1.5,3.5,.047,delay,bass*1.5,bus,.42)
-      }
-      if(room==='dock'){
-        if(score.melody[index]){
-          tone(f,1.45,.073,delay,f*1.004,bus,.12);
-          tone(f*2,.92,.012,delay,f*2,bus,.15)
-        }
-        if(beat%12===0)gust(bus,delay);
-        if(beat%29===7)bell(494,.038,delay,bus,2.4);
-        if(beat%19===5)tone(185,.8,.024,delay,106,bus,.13,'triangle')
-      }else{
-        if(score.melody[index]){
-          bell(f,.045,delay,bus,2.6);
-          bell(f*.5,.018,delay+.38,bus,2)
-        }
-        rustle(step%2?1750:1200,.074,.036,delay,bus,.002,2);
-        if(beat%17===2)gust(bus,delay);
-        if(beat%23===5)rustle(2400,.62,.034,delay,bus,.09)
-      }
+      src.start(ctx.currentTime+delay,offset,length)
     }
-    beat++
+    return amp
   }
-  // Music-box arrangement in F major. Durations are in quarter notes.
-  const birthdayPhrases=[
-    [[60,.75],[60,.25],[62,1],[60,1],[65,1],[64,2]],
-    [[60,.75],[60,.25],[62,1],[60,1],[67,1],[65,2]],
-    [[60,.75],[60,.25],[72,1],[69,1],[65,1],[64,1],[62,1]],
-    [[70,.75],[70,.25],[69,1],[65,1],[67,1],[65,3]]
-  ];
-  let birthdayBus;
-  function endBirthday(){
+  function position(x){
+    if(x===listenerX)return;
+    listenerX=x;
+    if(fire)fire.gain.setTargetAtTime(.09+.46*Math.exp(-Math.abs(x-36)/86),ctx.currentTime,.19)
+  }
+  function setupEffects(data){
+    bank=data;
+    fire=play('fire',.22,-.65,1,0,buses.hall,true);
+    play('wind',.10,.36,1,0,buses.dock,true);
+    play('wind',.064,-.35,.76,0,buses.loft,true);
+    play('tick',.13,.6,1,0,buses.loft,true);
+    const x=listenerX;listenerX=-1;position(x)
+  }
+  // Load only visited rooms. A slow download must never replace a newer scene.
+  function chooseTrack(){
+    const next=room==='hall'&&feasting?'feast':room;
+    if(selected===next)return;
+    selected=next;
+    for(const [key,amp] of Object.entries(tracks))
+      amp.gain.setTargetAtTime(key===next ? .40 : 0,ctx.currentTime,.34);
+    if(tracks[next]||loading.has(next))return;
+    loading.add(next);
+    const script=document.createElement('script');
+    script.src='music/'+next+'.js';
+    script.onerror=()=>{loading.delete(next);script.remove()};
+    script.onload=()=>script.remove();
+    document.head.append(script)
+  }
+  async function track(key,encoded){
+    try{
+      const data=await decode(encoded);
+      const src=ctx.createBufferSource(),amp=gain(buses[key==='feast'?'hall':key],0);
+      tracks[key]=amp;
+      src.buffer=data;src.loop=true;src.connect(amp);src.start();
+      if(selected===key)amp.gain.setTargetAtTime(.40,ctx.currentTime,.36)
+    }catch(e){console.warn('Music unavailable',key,e)}
+    finally{loading.delete(key)}
+  }
+  function schedule(){
+    if(birthdayBus||!enabled||document.hidden||ctx.state!=='running'||!bank||ctx.currentTime<nextEvent)return;
+    const bus=buses[room];
+    nextEvent=ctx.currentTime+5+Math.random()*7;
+    const pan=Math.random()*1.3-.65;
+    if(room==='hall'){
+      if(event%3===2)play('laugh',.092,pan,.96+Math.random()*.1,0,bus);
+      else play('clink',.15,pan,.85+Math.random()*.3,0,bus)
+    }else if(room==='dock'){
+      if(event%2)play('gull',.12,pan,.91+Math.random()*.22,0,bus);
+      else play('creak',.105,pan,.94+Math.random()*.24,0,bus)
+    }else if(event%2)play('page',.09,-.6,.79,0,bus);
+    else gust(bus,0);
+    event++
+  }
+  function foot(delay=0){
+    const speed=room==='dock' ? .79 : room==='loft' ? 1.11 : .96;
+    play('step',room==='loft' ? .19 : .27,listenerX/320-.625,speed*(.92+Math.random()*.16),delay);
+    if(room==='loft')play('cloth',.08,0,1.35,delay);
+    if(room==='dock'&&Math.random()<.2)play('creak',.055,-.2,1.28,delay,buses.dock)
+  }
+  function gift(i){
+    if(!enabled||document.hidden)return;
+    if(!bank)return effect('reward');
+    const key=['gold','latch','clink','page','magic','magic','page'][i];
+    play(key,.41,0,[1,1,.75,.73,1.21,.84,1.19][i]);
+    if(i===6)play('page',.24,.15,.86,.19);
+    if(i===1)play('clink',.31,0,1.2,.25);
+    [0,4,7,12].forEach((n,j)=>bell(pitch(65+i+n),.047,.18+j*.095))
+  }
+  let birthdayBus,birthdayTrack,birthdayStart;
+  function endBirthday(finished=false){
     if(!birthdayBus)return;
-    const old=birthdayBus;
+    const old=birthdayBus,now=ctx.currentTime;
     birthdayBus=null;
-    old.gain.setTargetAtTime(0,ctx.currentTime,.04);
+    old.gain.setTargetAtTime(0,now,.04);
     setTimeout(()=>old.disconnect(),250);
-    buses.hall.gain.setTargetAtTime(room==='hall'?1:0,ctx.currentTime,.38)
+    if(finished&&enabled){
+      play('cheer',.32,0,1,0,buses.hall);
+      nextEvent=now+5
+    }
+    buses.hall.gain.setTargetAtTime(room==='hall'?1:0,now,finished?.65:.38);
+    if(!enabled)sync()
   }
   function birthday(){
-    const unit=.58;
-    const duration=1.1+25*unit+.6;
+    const lead=1.86,duration=lead+birthdayScore.duration;
     if(!ctx||!enabled)return duration;
-    birthdayBus=gain(master,1);
-    buses.hall.gain.setTargetAtTime(.016,ctx.currentTime,.18);
-    rustle(670,.93,.29,0,birthdayBus,.22);
-    rustle(2150,.68,.092,.03,birthdayBus,.18);
-    let at=1.1;
-    for(const phrase of birthdayPhrases){
-      for(const [note,length] of phrase){
-        const freq=pitch(note+12);
-        bell(freq,.105,at,birthdayBus,.52+unit*length);
-        tone(freq/2,unit*length+.46,.095,at,freq/2,birthdayBus,.04,'triangle');
-        at+=length*unit
-      }
-    }
-    const chords=[[41,57,60],[36,55,58],[36,55,58],[41,57,60],
-                  [41,57,60],[46,53,62],[36,55,58],[41,57,60]];
-    chords.forEach((chord,bar)=>{
-      chord.forEach((note,i)=>{
-        const freq=pitch(note);
-        tone(freq,i?1.32:2.1,i?.061:.085,1.1+(bar*3+1+i)*unit,freq,birthdayBus,.045)
-      })
+    const bus=birthdayBus=gain(master,.77);
+    birthdayStart=ctx.currentTime;
+    buses.hall.gain.setTargetAtTime(0,birthdayStart,.18);
+    rustle(670,.93,.29,0,bus,.22);
+    rustle(2150,.68,.092,.03,bus,.18);
+    birthdayTrack.then(buffer=>{
+      if(!buffer||birthdayBus!==bus)return;
+      const at=birthdayStart+lead;
+      const source=ctx.createBufferSource();
+      source.buffer=buffer;
+      source.connect(bus);
+      source.start(Math.max(at,ctx.currentTime),Math.max(0,ctx.currentTime-at))
     });
     return duration
   }
-  function schedule(){
-    if(!enabled||document.hidden||ctx.state!=='running')return;
-    if(nextBeat<ctx.currentTime)nextBeat=ctx.currentTime;
-    while(nextBeat<ctx.currentTime+.14){
-      playBeat(nextBeat-ctx.currentTime);
-      nextBeat+=scores[room].step
-    }
+  function birthdayTime(fallback){
+    return birthdayBus?ctx.currentTime-birthdayStart:fallback
   }
   let memoryTrack=null;
   function fadeMemory(){
@@ -206,6 +221,7 @@ const music=(()=>{
     buffer.getChannelData(0).set(samples);
     const source=ctx.createBufferSource(),bus=gain(master,.82);
     source.buffer=buffer;source.connect(bus);
+    if(key==='break')play('glass',.54,0,1,1.14,bus);
     memoryTrack={source,bus};
     buses.loft.gain.setTargetAtTime(.055,ctx.currentTime,.12);
     source.onended=()=>{
@@ -218,28 +234,31 @@ const music=(()=>{
     source.start()
   }
   document.getElementById('modal').addEventListener('close',fadeMemory);
-  function enter(name){
-    if(!ctx||room===name)return;
+  function enter(name,party=false){
+    feasting=party;
+    if(!ctx)return;
+    if(room===name){chooseTrack();return}
     fadeMemory();
     room=name;
     for(const [id,bus] of Object.entries(buses)){
       bus.gain.setTargetAtTime(id===room?1:0,ctx.currentTime,.32)
     }
-    nextBeat=ctx.currentTime;
-    beat=0
+    event=0;nextEvent=ctx.currentTime+3;chooseTrack()
   }
   function start(){
     if(!enabled||!window.AudioContext||document.hidden)return;
     if(!ctx){
       ctx=new AudioContext();
       master=gain(ctx.destination,.8);
-      for(const name of Object.keys(scores))buses[name]=gain(master,0);
+      for(const name of ['hall','dock','loft'])buses[name]=gain(master,0);
       noise=ctx.createBuffer(1,ctx.sampleRate*6,ctx.sampleRate);
       const samples=noise.getChannelData(0);
       for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
-      enter(document.body.dataset.room);
+      enter(document.body.dataset.room||'hall',feasting);
+      birthdayTrack=decode(birthdayScore.data).catch(console.warn);
+      decode(foleyData).then(setupEffects).catch(console.warn);
       for(const name of Object.keys(ambience))loop(name).catch(console.warn);
-      setInterval(schedule,45)
+      setInterval(schedule,350)
     }
     if(ctx.state!=='running')ctx.resume()
   }
@@ -265,9 +284,44 @@ const music=(()=>{
     source.onended=()=>{if(activePurr?.source===source)activePurr=null};
     source.start()
   }
-  function effect(id,i=0){
+  function effect(id,i=0,remaining=0){
     if(!ctx||!enabled||document.hidden)return;
+    // Align the audible transient with the rocket's apex, including device latency.
+    const impact=id==='burst'||id==='launch'
+      ?Math.max(0,remaining-Math.min(.15,(ctx.baseLatency||0)+(ctx.outputLatency||0))):0;
+    if(bank)switch(id){
+      case 'squeak':
+        play('cloth',.22,-.36,1.1);play('squeak',.34,-.36,.79+Math.random()*.22,.035);return;
+      case 'step':return foot();
+      case 'up':foot();foot(.18);foot(.37);return;
+      case 'out':case 'back':play('latch',.36);play('door',.32,0,.92,.16);return;
+      case 'page':case 'chart':case 'journal':play('page',.48,0,.85+Math.random()*.33);return;
+      case 'bag':play('bag',.47,0,1.15);play('gold',.17,0,.93,.14);return;
+      case 'dice':if(i===0)play('dice',.74,0,.85+Math.random()*.18);return;
+      case 'fire':{const amp=play('fire',.32,-.57,1.12,0,buses.hall);amp.gain.setTargetAtTime(0,ctx.currentTime+.35,.36);return}
+      case 'boat':play('creak',.29,.35,1.12);return;
+      case 'clink':case 'sailor':play('clink',.39,0,id==='clink'?1.22:.94);return;
+      case 'chest':play('latch',.48);play('chest',.41,0,.91,.2);play('clink',.33,0,1.1,.42);return;
+      case 'sip':play('pop',.44);play('sip',.38,0,1.18,.16);return;
+      case 'sky':case 'mage':play('magic',.31,.21,.9+Math.random()*.32);return;
+      case 'applause':play('cheer',.27,0,1,.98,buses.hall);return;
+      case 'launch':{
+        const length=foleyCues.launch[0][1];
+        play('launch',.25,0,length/Math.max(.32,impact),0,buses.dock);
+        return
+      }
+      case 'burst':play('boom',.41*i/22,Math.random()-.5,.8+Math.random()*.3,impact,buses.dock);break
+    }
     switch(id){
+      case 'latch':if(bank)play('latch',.36);else wood();break;
+      case 'steam':rustle(2100,.85,.19);tone(165,.59,.056,0,530);break;
+      case 'whistle':tone(1160,.48,.052,0,1580);break;
+      case 'scratch':rustle(790,.34,.15);tone(580,.31,.043,0,80,master,.02,'triangle');break;
+      case 'ratchet':for(let j=0;j<5;j++)wood(j*.075);break;
+      case 'wink':
+        bell(1046.5,.047,0,buses.dock,.38);
+        bell(1568,.038,.085,buses.dock,.61);
+        break;
       case 'woozy':tone(710,.91,.057,.12,168);tone(730,.88,.04,.16,151);break;
       case 'thump':tone(114,.26,.23,0,39);rustle(210,.24,.31);clink(master,.14);break;
       case 'wake':bell(880,.04,.13);bell(1318,.032,.32);break;
@@ -280,17 +334,17 @@ const music=(()=>{
       case 'veil':tone(146.83,3,.064,0,293.66,master,.4);tone(220,3,.035,.15,440,master,.5);break;
       case 'seal':[587,740,880,1175].forEach((f,j)=>bell(f,.06,j*.09));break;
       case 'launch':
-        rustle(1850,.55,.054,0,buses.dock,.1);
-        tone(410+i*7,.64,.027,0,1310+i*13,buses.dock,.19);
+        rustle(1850,impact*.85,.054,0,buses.dock,.1);
+        tone(410+i*7,impact,.027,0,1310+i*13,buses.dock,.19);
         break;
       case 'burst':{
         const power=i/22;
-        tone(145,.57,.17*power,0,39,buses.dock,.004);
-        rustle(164,.93,.58*power,0,buses.dock,.005);
-        rustle(1280,.24,.21*power,0,buses.dock,.002);
-        rustle(270,.76,.14*power,.21,buses.dock,.04);
+        tone(145,.57,.17*power,impact,39,buses.dock,.004);
+        rustle(164,.93,.58*power,impact,buses.dock,.005);
+        rustle(1280,.24,.21*power,impact,buses.dock,.002);
+        rustle(270,.76,.14*power,impact+.21,buses.dock,.04);
         for(let j=0;j<12;j++){
-          rustle(2200+Math.random()*2400,.085,.047*power,.11+j*.045+Math.random()*.04,buses.dock,.002)
+          rustle(2200+Math.random()*2400,.085,.047*power,impact+.11+j*.045+Math.random()*.04,buses.dock,.002)
         }
         break
       }
@@ -328,7 +382,8 @@ const music=(()=>{
     const audible=enabled&&!document.hidden;
     master.gain.setTargetAtTime(audible?.8:0,ctx.currentTime,.016);
     if(audible)start();
-    else setTimeout(()=>{if(!enabled||document.hidden)ctx.suspend()},95)
+    else if(birthdayBus&&!document.hidden)ctx.resume();
+    else setTimeout(()=>{if((!enabled&&!birthdayBus)||document.hidden)ctx.suspend()},95)
   }
   document.addEventListener('visibilitychange',sync);
   const button=document.querySelector('#audio');
@@ -344,5 +399,5 @@ const music=(()=>{
     if(ctx&&room==='hall'&&!birthdayBus)
       buses.hall.gain.setTargetAtTime(talking?.32:1,ctx.currentTime,talking?.06:.28)
   }
-  return {duckHall,enter,effect,memory,fadeMemory,birthday,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
+  return {duckHall,enter,position,track,gift,effect,memory,fadeMemory,birthday,birthdayTime,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
 })();
