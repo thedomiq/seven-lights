@@ -209,7 +209,7 @@ const mechanic=(()=>{
     e.preventDefault();
     const value=input.value.trim().replace(/\s+/g,' ');
     if(!value){input.focus();return}
-    s.guard=value;save();refresh();music.effect('smith');thanks()
+    s.guard=value;save();refresh();music.effect('guardName');thanks()
    };
    area.replaceChildren(form);input.focus()
   }

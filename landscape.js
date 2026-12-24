@@ -73,12 +73,57 @@ const WorldArt=(()=>{
   r(x-27,star,7,1,'#ffd472');r(x-24,star-3,1,7,'#fff3bd');
   if(Math.sin(t*3)>.4)r(x-21,star-5,1,1,'#fff7dd')
  }
- function paper(x,y,t){
-  const top=Math.round(y-17+Math.sin(t*3)*2);
-  r(x-7,top,14,17,'#724634');r(x-6,top,12,15,'#ffdea1');
-  for(let i=0;i<3;i++)r(x-4,top+3+i*3,8-i,1,'#945535');
-  r(x+1,top+10,4,4,'#bc4138');
-  r(x-10,top-2,5,1,'#fffcb5');r(x-8,top-4,1,5,'#fffcb5')
+ // Printed scraps share the issue's red ink. Draw in integer rows to keep
+ // the type crisp as the loose edge lifts in the draught.
+ const vignettes={
+  hall:['.rr.rr.','rrrrrrr','rwwrwwr','rrrrrrr','.r...r.','..rrr..'],
+  dock:['..k.k..','k.k.k.k','k.....k','..kkk..','.kkkkk.','.kk.kk.'],
+  loft:['...k...','..kk...','.kkkk..','rrrrrrr','.kwkwk.','..kkk..']
+ };
+ function paper(x,y,t,room){
+  const sea=room==='dock',desk=room==='hall';
+  const h=desk?15:12,lean=desk?-1:sea?1:-1;
+  const lift=Math.round(Math.max(0,Math.sin(t*(sea?3.5:2.2)))*(sea?3:1));
+  const ink={k:'#462535',r:'#a32e24',w:'#ffebae'};
+  const shade=desk?'#d18a43':sea?'#bb8161':'#a5887d';
+  const lit=desk?'#ffdf95':sea?'#ffdc9b':'#f6dfbd';
+  g.save();g.translate(x,y);
+  r(-10,-4,21,5,'#210f24aa');r(-7,1,16,1,'#200b2280');
+  // Bend both the print and the torn edge with the sheet.
+  function dot(u,v,c){
+   const dx=Math.round(lean*(v-h/2)*.24);
+   const dy=Math.round(lean*(9-u)*.075-lift*Math.max(0,1-v/5)*u/18);
+   r(u-9+dx,v-h+dy,1,1,c)
+  }
+  for(let v=-1;v<=h;v++){
+   const nick=v===3||v===8?1:0;
+   for(let u=nick-1;u<=18;u++){
+    if((u<0&&v<1)||u+v>h+15)continue;
+    const grain=(u*19+v*13+u*v)%23;
+    dot(u,v,u<nick||u===18||v<0||v===h?'#49202a':
+     v===0||u===16?'#fff3c2':u===nick||v===h-1||u===17||grain===0?shade:
+     u===9||grain<4?'#e4b575':lit)
+   }
+  }
+  for(let u=2;u<16;u++){
+   dot(u,1,ink.r);
+   if(u!==5&&u!==11)dot(u,2,'#ca4a28');
+   if(desk)dot(u,12,shade)
+  }
+  vignettes[room].forEach((row,j)=>[...row].forEach((ch,i)=>{
+   if(ink[ch])dot(i+2,j+4,ink[ch])
+  }));
+  [5,4,5,3].forEach((n,j)=>{
+   for(let i=0;i<n;i++)if(i+j!==3)dot(11+i,4+j*2,'#875042')
+  });
+  for(let j=0;j<4;j++)for(let i=0;i<=j;i++)
+   dot(17-j+i,h-4+j,i===j?'#874432':i===1?'#fff9d6':'#edac59');
+  const twinkle=Math.sin(t*3);
+  if(twinkle>0){
+   g.globalAlpha=twinkle;
+   r(-11,-h-2,5,1,'#ffcb65');r(-9,-h-4,1,5,'#ffedaa');r(-9,-h-2,1,1,'#fff')
+  }
+  g.restore()
  }
  function draw(room,objects,hero,t,s,mark,catAwake,escape){
   g.clearRect(0,0,400,208);
@@ -103,7 +148,7 @@ const WorldArt=(()=>{
     r(mark.x-1,mark.y-1,2,2,'#fff2bf')
   }
   const page=objects.find(o=>o.id==='page');
-  if(page)paper(page.x,page.y,t);
+  if(page)paper(page.x,page.y,t,room);
   const glint=objects.find(o=>['ember','ripple','shade'].includes(o.id));
   if(glint){
    const {x,y,id}=glint;

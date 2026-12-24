@@ -331,8 +331,25 @@ const music=(()=>{
     source.onended=()=>{if(activePurr?.source===source)activePurr=null};
     source.start()
   }
+  // The sentry speaks in pairs of rounded low notes and bright replies.
+  let guardTurn=0;
+  const calls={
+    guard:[[[0,440,320],[.18,495,350],[.55,880,1050],[.69,1175,1320]],
+           [[0,988,1175],[.14,1320,1480],[.48,660,440],[.67,523,392]]],
+    guardName:[[[0,392,523],[.16,659,784],[.34,988,1318]]],
+    guardToast:[[[0,523,392],[.17,523,392],[.47,784,880],[.64,1047,1175],[.96,1568,1318]]]
+  };
   function effect(id,i=0,remaining=0){
     if(!ctx||!enabled||document.hidden)return;
+    if(Object.hasOwn(calls,id)){
+      const notes=calls[id][id==='guard'?guardTurn++%2:0];
+      play('latch',.12,0,1.55);
+      for(const [delay,f,end] of notes){
+        tone(f,.31,.155,delay,end,master,.022);
+        tone(f*2,.15,.028,delay,end*2,master,.009,'triangle')
+      }
+      return
+    }
     if(id==='scurry'){
       const pitch=(room==='dock'?1650:2100)+i*240;
       rustle(pitch*1.8,.032,.115,0,master,.002,1.3);

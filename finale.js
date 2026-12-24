@@ -148,7 +148,7 @@ const finale=(()=>{
   }
   function guardToast(){
     if(waiting||wishAge!==null)return;
-    silence();music.effect('smith');active=-2;saluted=elapsed;guardAt=Infinity;
+    silence();music.effect('guardToast');active=-2;saluted=elapsed;guardAt=Infinity;
     byId('who').textContent=guardName;
     byId('line').textContent='Осторожнее на дороге, путники! И с днём рождения, Саша!';
     document.querySelector('.speech').hidden=false;

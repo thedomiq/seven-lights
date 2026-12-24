@@ -453,7 +453,7 @@
   save();
   return kobold.talk(dialogue,()=>{s.elixirs??=kobold.pack();award([1])});
  case 'smith':return mechanic.talk(s,{dialogue,save,award,node,area:$('content'),close:closeModal,refresh:spots,reduced});
- case 'guard':hero.greeted=clock;sound('smith');return narrate(s.guard,'Меня зовут '+s.guard+'! Осторожнее на дороге, путники!');
+ case 'guard':hero.greeted=clock;return narrate(s.guard,'Меня зовут '+s.guard+'! Осторожнее на дороге, путники!');
  case 'sailor':
   if(s.quiz?.orderUp&&!s.quiz.paid){
    const food=satchel.food(s.quiz.orderUp),pic=food.icon();
@@ -514,7 +514,7 @@
  }save()
  }
  const guestIds=new Set(['kobold','vespera','raccoon','sailor','smith','cat','goblin']);
- const pages={hall:[190,106],dock:[126,170],loft:[337,157]};
+ const pages={hall:[190,106],dock:[126,170],loft:[304,157]};
  function objects(){
   const local=rooms[s.room].filter(o=>s.gifts.length===7?!guestIds.has(o.id):(o.id!=='goblin'||!s.gifts.includes(3))&&(o.id!=='kobold'||!s.gifts.includes(1)));
   if(s.room==='hall'&&s.guard)local.push(spot('guard',s.guard,340,136,22,23));
