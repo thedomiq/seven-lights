@@ -222,15 +222,12 @@
   const item=gifts[index],content=$('content');content.replaceChildren();$('dismiss').hidden=fresh;
   const pic=node('div',undefined,'relic'+(fresh?' bestow':''));pic.append(WorldArt.icon(index));
   content.append(node('small',fresh?'✦  ПОЛУЧЕН ПОДАРОК':'ТВОЙ ПОДАРОК'),pic,node('h2',item.name));
-  if(fresh&&index===4){
-   pic.hidden=true;paketych.spill(content,node,reduced,true)
-  }
   if(fresh){
    const rarity=['Необычный','Загадочный','Проклятый','Легендарный','Бездонный','Редкий','Коллекционный'][index];
    const seal=node('div',rarity+' · Огонь '+(s.gifts.length+1)+' из 7','gift-seal');
    seal.style.color=sevenLights.colors[index];
    content.querySelector('h2').after(seal);
-   sevenLights.bestow(index===4?content.querySelector('.spill'):pic,index,reduced.matches)
+   sevenLights.bestow(pic,index,reduced.matches)
   }
   if(item.wish)content.append(node('p',item.wish,'wish-text'));
   content.append(node('p',item.author,'credited'));
@@ -265,8 +262,7 @@
    $('modal').scrollTop=0
   }
   if(fresh){const take=node('button','Положить в сумку','take');take.onclick=()=>{
-    if(index===4)paketych.stop();
-    const origin=(pic.hidden?content.querySelector('.spill canvas'):pic).getBoundingClientRect();
+    const origin=pic.getBoundingClientRect();
     sevenLights.kindle(index,clock);s.gifts.push(index);s.bagFocus=index;s.pending.shift();save();belt();spots();sound('bag');
     if(!reduced.matches)flyGift(WorldArt.icon(index),origin,$('bag'));
     if(s.pending.length)giftCard(s.pending[0],true);else{$('dismiss').hidden=false;closeModal();

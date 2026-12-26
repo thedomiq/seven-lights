@@ -514,7 +514,7 @@ nav button,.lines button,#tip,.speech span,#counter,dialog p{font-weight:500}
 .relic.bestow:before{inset:-36px;background:repeating-conic-gradient(#ffe69e6b 0deg 4deg,transparent 6deg 18deg);animation-duration:14s}
 .relic.bestow:after{content:'';position:absolute;inset:0;border-radius:50%;border:1px solid var(--spark);animation:gift-ring 1.3s ease-out both;pointer-events:none}
 @keyframes gift-ring{from{scale:.4;opacity:1}to{scale:1.55;opacity:0}}
-.spill{position:relative}
+.conversation .spill{padding:0 12px;text-align:center}
 .gift-spark{position:absolute;top:50%;left:50%;width:9px;height:9px;background:var(--spark);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.relic.bestow:after{display:none}#transition{display:none}}
 @media(any-pointer:fine){

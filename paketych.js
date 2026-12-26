@@ -206,7 +206,10 @@ const paketych=(()=>{
   if(s.gifts.includes(4))return say('Синий на месте. Остальные пересчитывать бесполезно. Я пробовал.',[['Заглянуть в Великий Пакет',()=>unpack(area,node,close,reduced),'action'],later]);
   function handover(){
    s.packed=4;save();
-   say('А теперь держи. Сундук влезет. Два тоже, если у второго ручки внутрь загнуть.',[['Принять Великий Пакет',()=>award([4]),'action']],'Из вороха пакетов показался краешек чего-то синего…')
+   say('А теперь держи. Сундук влезет. Два тоже, если у второго ручки внутрь загнуть.',[['Принять Великий Пакет',()=>{stop();award([4])},'action']],'Из вороха пакетов показался краешек чего-то синего…')
+   const scene=node('div');
+   area.querySelector('.your-turn').before(scene);
+   spill(scene,node,reduced,true)
   }
   function sort(){
    if(!s.jobs.includes(4)){s.jobs.push(4);music.speakLine('raccoon-ask')}
@@ -299,5 +302,5 @@ const paketych=(()=>{
   area.replaceChildren(node('h2',title));spill(area,node,reduced,false);
   done.onclick=()=>{stop();back()};area.append(done);area.parentElement.scrollTop=0
  }
- return {name,title,wish,stop,draw,talk,spill,unpack,icon:()=>{const c=document.createElement('canvas');c.width=c.height=48;c.getContext('2d').drawImage(art(8),0,0);return c}}
+ return {name,title,wish,stop,draw,talk,unpack,icon:()=>{const c=document.createElement('canvas');c.width=c.height=48;c.getContext('2d').drawImage(art(8),0,0);return c}}
 })();
