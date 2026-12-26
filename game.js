@@ -234,8 +234,7 @@
   }
   if(index===1)content.querySelectorAll('h2,.credited').forEach(kobold.sparkle);
   if(index===5)content.append(node('p','Даёт преимущество на спасброски против нежелательных социальных взаимодействий.','scroll-note'));
-  if(index===3)content.append(node('p','ᚠ ᚷ ᚱ ✧ ᚦ ᛟ ᛒ ✧ ᛞ ᛉ ᚹ','scroll-note'),
-    node('p','На полях мелким почерком выведено «Произнеси заклинание в церкви Габена Премудрого, и в твоей библиотеке Steam появится игра».'));
+  if(index===3)goblinScroll(content);
   if(index===6){
    const read=node('button','Читать выпуск');
    read.onclick=()=>openIssue(content,node,()=>giftCard(index,fresh),reduced);
@@ -250,7 +249,7 @@
   if(fresh){const take=node('button','Положить в сумку','take');take.onclick=()=>{
     if(index===4)paketych.stop();
     const origin=(pic.hidden?content.querySelector('.spill canvas'):pic).getBoundingClientRect();
-    s.gifts.push(index);s.pending.shift();save();belt();spots();sound('bag');
+    s.gifts.push(index);s.bagFocus=index;s.pending.shift();save();belt();spots();sound('bag');
     if(!reduced.matches)flyGift(WorldArt.icon(index),origin,$('bag'));
     if(s.pending.length)giftCard(s.pending[0],true);else{$('dismiss').hidden=false;closeModal();
       if(index===1&&!reduced.matches){
@@ -328,9 +327,12 @@
   }
   items.forEach((item,i)=>{
    const btn=node('button');btn.title=item.name;btn.setAttribute('aria-label',item.name);
-   btn.append(item.icon());btn.onclick=()=>{sound('click');inspect(i)};grid.append(btn)
+   btn.append(item.icon());btn.onclick=()=>{sound('click');s.bagFocus=item.id??item.name;save();inspect(i)};grid.append(btn)
   });
-  if(items.length)inspect(Math.max(0,items.findIndex(v=>v.id===selected)));
+  if(items.length){
+   const focus=selected??s.bagFocus??s.gifts.at(-1);
+   inspect(Math.max(0,items.findIndex(v=>v.id===focus||v.name===focus)))
+  }
   else detail.append(satchel.icon('bag'),node('p','На дне нашлась только пара крошек. А места хватит на целое приключение.'));
   openModal();$('modal').scrollTop=0
  }
@@ -467,7 +469,7 @@
    dialogue(bard.name,'Завернуть? Только чур не шуршать.',[
     ['Беру. Заверни, пожалуйста.',()=>{
      const origin=pic.getBoundingClientRect();
-     s.quiz.paid=true;save();closeModal();sound('bag');spots();
+     s.quiz.paid=true;s.bagFocus=food.name;save();closeModal();sound('bag');spots();
      if(!reduced.matches)flyGift(food.icon(),origin,bag);
      narrate(bard.name,'Передай ушастому, чтобы хрустел на причале.')
     }],['Я ещё загляну.',closeModal]
@@ -514,6 +516,7 @@
   break;
  case 'page':
   if(!s.pages.includes(s.room))s.pages.push(s.room);
+  s.bagFocus='Листок Мурция · '+['Зал','Причал','Мансарда'][Object.keys(names).indexOf(s.room)];
 
   say(s.pages.length===3?'Три листка! А Мурций ещё уверял, что это научный труд.':'Листок '+s.pages.length+' из 3. «'+jokes[Object.keys(names).indexOf(s.room)].setup.split('\n')[0]+'»');
   break;

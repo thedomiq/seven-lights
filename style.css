@@ -492,3 +492,10 @@ nav button,.lines button,#tip,.speech span,#counter,dialog p{font-weight:500}
 .percentile b{width:64px;line-height:66px;font:700 29px/66px var(--book);color:#fff3ca;clip-path:polygon(50% 0,98% 30%,89% 75%,50% 100%,11% 75%,2% 30%);background:conic-gradient(from 64deg,#94402e,#ab4936 23%,#67233b 23% 42%,#9f3f42 42% 65%,#dc7738 65% 82%,#a44725 82%);text-shadow:1px 2px #310e21}
 .bulks .odds{font-size:15px;min-height:0;color:var(--gold)}
 @media(max-height:700px){.ballad canvas,.bulks canvas{width:78px}.ballad h2,.bulks h2{margin:5px}}
+.steam-scroll{margin:12px auto;padding:14px 10px;background:linear-gradient(100deg,#d9a968,#ffe2ac 18%,#efd199 82%,#dda967);color:#472236;border-block:5px double #994630;box-shadow:inset 0 0 18px #9f592655}
+.steam-scroll b{font:20px/1.2 var(--title)}
+.steam-scroll p{font-size:16px;line-height:1.25;margin:9px auto}
+.steam-scroll input{display:block;width:100%;padding:10px 0;font:bold clamp(14px,4.4vw,19px) monospace;text-align:center;user-select:all;color:#402136;background:#fff2cb99;border:1px dashed #9b5531;border-radius:4px}
+.steam-scroll button{margin:10px auto 4px;color:#ffdf94}
+.steam-scroll a{display:block;color:#542634;font-weight:700;text-decoration:underline}
+.scroll-status{font-size:15px}
