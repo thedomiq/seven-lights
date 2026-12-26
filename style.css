@@ -499,3 +499,31 @@ nav button,.lines button,#tip,.speech span,#counter,dialog p{font-weight:500}
 .steam-scroll button{margin:10px auto 4px;color:#ffdf94}
 .steam-scroll a{display:block;color:#542634;font-weight:700;text-decoration:underline}
 .scroll-status{font-size:15px}
+
+/* The balcony opens into the feast. Keep the entire stage skippable. */
+.kindling{position:absolute;inset:0;z-index:11;width:100%;height:100%;border:0;border-radius:0;padding:0;background:#190f23;box-shadow:none;overflow:hidden}
+.kindling:hover{filter:none}
+.kindling canvas{width:100%;height:100%}
+.kindling span,#transition{display:grid;place-items:center;color:#fff4c4;text-shadow:0 2px 3px #10051b,0 0 16px #ee944e;font:clamp(17px,3.8cqw,42px)/1.2 var(--title)}
+.kindling span{position:absolute;inset:66% 0 auto;padding:2%;background:linear-gradient(90deg,transparent,#211126dc 35% 65%,transparent)}
+#transition.arrive{animation:passage .82s ease-out both}
+@keyframes passage{0%,25%{opacity:1}100%{opacity:0}}
+.gift-seal{font:600 15px var(--book);letter-spacing:.04em}
+.relic.bestow{background:radial-gradient(closest-side,color-mix(in srgb,var(--spark) 50%,transparent),transparent);animation:gift .8s cubic-bezier(.15,1.35,.4,1)}
+.relic.bestow canvas{width:100px;filter:drop-shadow(0 6px 3px #170e1e99)}
+.relic.bestow:before{inset:-36px;background:repeating-conic-gradient(#ffe69e6b 0deg 4deg,transparent 6deg 18deg);animation-duration:14s}
+.relic.bestow:after{content:'';position:absolute;inset:0;border-radius:50%;border:1px solid var(--spark);animation:gift-ring 1.3s ease-out both;pointer-events:none}
+@keyframes gift-ring{from{scale:.4;opacity:1}to{scale:1.55;opacity:0}}
+.spill{position:relative}
+.gift-spark{position:absolute;top:50%;left:50%;width:9px;height:9px;background:var(--spark);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.relic.bestow:after{display:none}#transition{display:none}}
+@media(any-pointer:fine){
+ #art{cursor:var(--cursor-walk),auto}
+ #spots [data-kind=inspect],.cake{cursor:var(--cursor-inspect),pointer}
+ #spots [data-kind=path]{cursor:var(--cursor-path),pointer}
+ #spots [data-kind=talk],#spots .seat{cursor:var(--cursor-talk),pointer}
+}
+dialog:has(.gift-seal){padding-block:22px}
+dialog:has(.gift-seal) h2{margin-block:6px}
+dialog:has(.gift-seal){width:min(560px,93vw)}
+dialog:has(.gift-seal) :is(.wish-text,.credited,.scroll-note){margin-block:10px}

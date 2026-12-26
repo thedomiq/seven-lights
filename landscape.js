@@ -143,6 +143,34 @@ const WorldArt=(()=>{
   }
   g.restore()
  }
+ // Light only the character's opaque pixels. Project its silhouette from the boots.
+ const sprite=document.createElement('canvas'),shade=document.createElement('canvas');
+ sprite.width=shade.width=72;sprite.height=shade.height=64;
+ const body=sprite.getContext('2d'),shadow=shade.getContext('2d');
+ function traveller(room,hero,t){
+  const x=Math.round(hero.x+hero.drift),y=Math.round(hero.y);
+  const age=t-(hero.reach??-10);
+  const reach=age>=0&&age<.55?Math.sin(age*Math.PI/.55):0;
+  body.clearRect(0,0,72,64);
+  actors(body,'hero',36,60,t,hero.walk,hero.dir,0,false,hero.boost>0,{reach});
+  const source=room==='hall'?44:room==='dock'?262:233;
+  const dx=x-source,warm=room==='hall'||room==='dock'&&x<110;
+  const strength=Math.exp(-Math.abs(warm&&room==='dock'?x-74:dx)/90);
+  shadow.clearRect(0,0,72,64);shadow.drawImage(sprite,0,0);
+  shadow.globalCompositeOperation='source-in';shadow.fillStyle='#160f20';shadow.fillRect(0,0,72,64);
+  shadow.globalCompositeOperation='source-over';
+  g.save();g.translate(x,y-2);
+  g.globalAlpha=.18+strength*.28;
+  g.transform(.86,0,-Math.tanh(dx/90)*.44,-.38,0,0);
+  g.drawImage(shade,-36,-60);g.restore();
+  g.fillStyle='#150c1ea8';g.beginPath();g.ellipse(x,y-1,hero.walk?13:11,2.5,0,0,7);g.fill();
+  body.save();body.globalCompositeOperation='source-atop';
+  const side=Math.sign(warm&&room==='dock'?x-74:dx)||1;
+  const light=body.createLinearGradient(36-side*14,13,36+side*7,48);
+  light.addColorStop(0,warm?'#ffab38':'#71eaff');light.addColorStop(1,'transparent');
+  body.globalAlpha=strength*(warm?.49+.07*Math.sin(t*7):.4);body.fillStyle=light;
+  body.fillRect(0,0,72,64);body.restore();g.drawImage(sprite,x-36,y-60)
+ }
  function draw(room,objects,hero,t,s,mark,catAwake,escape){
   g.clearRect(0,0,400,208);
   const celebrating=s.gifts.length===7;
@@ -150,7 +178,7 @@ const WorldArt=(()=>{
   if(celebrating)celebration.draw(g,room,t);
   if(room==='dock'&&t)answerBell(t-hero.shipBell);
   if(room==='hall'){
-   decor.rug();
+   decor.rug();sevenLights.lanterns(g,s.gifts,t);
    g.save();g.globalCompositeOperation='lighter';
    const glow=g.createRadialGradient(44,110,1,44,110,34);
    glow.addColorStop(0,'rgba(255,135,20,'+(.14+.06*Math.sin(t*7))+')');glow.addColorStop(1,'#ff912000');g.fillStyle=glow;g.fillRect(8,70,75,77);
@@ -184,7 +212,7 @@ const WorldArt=(()=>{
    if(a===hero&&hero.fall)actors.stumble(g,a.x,a.y,hero.dir,hero.fall);
    else if(a===hero&&hero.lizard)kobold.lizard(g,a.x,a.y,t,a);
    else if(a===hero){
-    actors(g,'hero',hero.x+hero.drift,hero.y,t,hero.walk,hero.dir,0,false,hero.boost>0)
+    traveller(room,hero,t)
    }
    
    else {

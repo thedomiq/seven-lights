@@ -185,6 +185,7 @@ const finale=(()=>{
     byId('room').textContent='С днём рождения, Саша!';
     byId('replay').hidden=false;
     byId('replay').onclick=restart;
+    byId('transition').textContent='';
     byId('transition').classList.add('arrive');
     layer.replaceChildren();
     seats.forEach(([id,name,,x],i)=>{

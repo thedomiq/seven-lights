@@ -206,5 +206,5 @@ const bard=(()=>{
    praised=false;sip.disabled=praise.disabled=false;sip.textContent='Ещё глоток · d100'
   }
  }
- return {name,wish,draw,glass,talk,drink}
+ return {name,wish,draw,glass,talk,drink,animate}
 })();

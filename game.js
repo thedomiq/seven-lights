@@ -152,6 +152,16 @@
   else tasted.clear()
  });
  $('dismiss').onclick=()=>{tasted.clear();closeModal()};
+ let unveiling=false;
+ function lastLight(){
+  if(reduced.matches)return enterParty();
+  $('room').textContent='Таверна семи огней';
+  $('transition').classList.remove('arrive');
+  unveiling=true;target=null;onArrival=null;hero.walk=false;
+  bubble.hidden=true;music.stopLine();music.enter('hall',true);
+  $('tip').textContent='Один за другим огоньки потянулись к праздничному столу…';
+  sevenLights.reveal($('view'),s.gifts,()=>{unveiling=false;enterParty()})
+ }
  function enterParty(){
   departure=null;vanishing=null;spell=null;
   target=null;
@@ -215,6 +225,13 @@
   if(fresh&&index===4){
    pic.hidden=true;paketych.spill(content,node,reduced,true)
   }
+  if(fresh){
+   const rarity=['Необычный','Загадочный','Проклятый','Легендарный','Бездонный','Редкий','Коллекционный'][index];
+   const seal=node('div',rarity+' · Огонь '+(s.gifts.length+1)+' из 7','gift-seal');
+   seal.style.color=sevenLights.colors[index];
+   content.querySelector('h2').after(seal);
+   sevenLights.bestow(index===4?content.querySelector('.spill'):pic,index,reduced.matches)
+  }
   if(item.wish)content.append(node('p',item.wish,'wish-text'));
   content.append(node('p',item.author,'credited'));
   if(index===0){
@@ -232,6 +249,7 @@
    requestAnimationFrame(spin);
    if(fresh)sound('steam')
   }
+  if(index===2)bard.animate(pic.firstChild,reduced);
   if(index===1)content.querySelectorAll('h2,.credited').forEach(kobold.sparkle);
   if(index===5)content.append(node('p','Даёт преимущество на спасброски против нежелательных социальных взаимодействий.','scroll-note'));
   if(index===3)goblinScroll(content);
@@ -249,7 +267,7 @@
   if(fresh){const take=node('button','Положить в сумку','take');take.onclick=()=>{
     if(index===4)paketych.stop();
     const origin=(pic.hidden?content.querySelector('.spill canvas'):pic).getBoundingClientRect();
-    s.gifts.push(index);s.bagFocus=index;s.pending.shift();save();belt();spots();sound('bag');
+    sevenLights.kindle(index,clock);s.gifts.push(index);s.bagFocus=index;s.pending.shift();save();belt();spots();sound('bag');
     if(!reduced.matches)flyGift(WorldArt.icon(index),origin,$('bag'));
     if(s.pending.length)giftCard(s.pending[0],true);else{$('dismiss').hidden=false;closeModal();
       if(index===1&&!reduced.matches){
@@ -258,8 +276,8 @@
        departure={start:clock,...collector,progress:0};
        bubble.hidden=true;
        sound('hop')
-      }else if(s.gifts.length===7)enterParty()}};content.append(take)}
-  openModal()
+      }else if(s.gifts.length===7)lastLight()}};content.append(take)}
+  openModal();$('modal').scrollTop=0
  }
  const bag=$('bag');
  bag.prepend(satchel.icon('bag'));
@@ -267,7 +285,7 @@
   $('counter').textContent='Подарки · '+s.gifts.length+' из 7'
  }
  function inventory(selected){
-  sound('bag');
+  sound('bag');sound('latch');
   const items=satchel.list(s),area=$('content'),grid=node('div',undefined,'loot-grid');
   const detail=node('section',undefined,'loot-detail');
   detail.setAttribute('aria-live','polite');
@@ -369,7 +387,7 @@
  if(s.gifts.length===7&&id==='hall')return enterParty();
  departure=null;vanishing=null;spell=null;
  celebration.reset(clock);
- s.room=id;music.enter(id);hero.x=id==='hall'?(from==='dock'?354:314):42;hero.y=153;hero.dir=hero.x>200?-1:1;save();spots();const f=$('transition');f.classList.remove('arrive');void f.offsetWidth;f.classList.add('arrive');
+ s.room=id;music.enter(id);hero.x=id==='hall'?(from==='dock'?354:314):42;hero.y=153;hero.dir=hero.x>200?-1:1;save();spots();const f=$('transition');f.textContent=names[id];f.classList.remove('arrive');void f.offsetWidth;f.classList.add('arrive');
  bubble.hidden=true;
  }
  // Spoken replies, physical actions and checks share one conversation view.
@@ -558,7 +576,7 @@
   route.push(end);
   function next(){
    target=route.shift();
-   hero.walk=true;
+   hero.walk=true;hero.reach=-10;
    onArrival=route.length?next:cb;
   }
   next()
@@ -639,6 +657,7 @@
 
 
   }
+  if(s.gifts.length===1&&!s.jobs.some(id=>!has(id))&&s.room==='hall')return 'На балконе вспыхнул первый фонарь. Ещё шесть ждали своего часа.';
   if(active(6)&&s.pages.length===3)return 'Мурций приоткрыл один глаз. Из сумки Саши доносились три сдавленных смешка.';
   if(!has(0)&&s.guard)return 'У двери новенький стражник тихо повторял своё имя.';
 
@@ -692,6 +711,7 @@
    const [x,y]=o===collector?[o.x+(hero.x>o.x?36:-36),o.y+1]:approaches[o.id]||[o.x,o.y+7];
    go(x,y,()=>{
     if(hero.x!==o.x)hero.dir=hero.x<o.x?1:-1;
+    if(o.id==='page'&&!hero.lizard)hero.reach=clock;
     act(o.id);
     if(!s.atTable)spots()
    });
@@ -703,7 +723,9 @@
  }
  $('art').onclick=e=>{if(s.atTable)return;const b=$('art').getBoundingClientRect();go((e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*208,null)};
  $('hints').onclick=()=>{sound('hints');highlight=!highlight;$('spots').classList.toggle('marked',highlight);$('hints').setAttribute('aria-pressed',highlight)};
+ let nextLocal=4;
  function frame(now){let dt=Math.min(.06,(now-previous)/1000);previous=now;clock+=dt;
+ if(unveiling){requestAnimationFrame(frame);return}
  if(blackout)updateBlackout();
  if(spell){
   spell.p=(clock-spell.start)/spell.duration;
@@ -717,13 +739,13 @@
  }
  if(vanishing!==null&&clock-vanishing>=1.4&&!blackout){
   vanishing=null;
-  if(s.gifts.length===7){enterParty();requestAnimationFrame(frame);return}
+  if(s.gifts.length===7){lastLight();requestAnimationFrame(frame);return}
  }
  if(departure){
   const progress=(clock-departure.start)/1.35;
   if(progress>=1||reduced.matches){
    departure=null;
-   if(s.gifts.length===7){enterParty();requestAnimationFrame(frame);return}
+   if(s.gifts.length===7){lastLight();requestAnimationFrame(frame);return}
   }else{
    if(Math.floor(progress*3)>Math.floor(departure.progress*3))sound('hop');
    departure.progress=progress
@@ -737,9 +759,15 @@
    const last=hero.pawDistance||0;
    hero.pawDistance=last+Math.min(stride,d);
    if(Math.floor(last/13)!==Math.floor(hero.pawDistance/13))sound('scurry',Math.floor(hero.pawDistance/13)%2)
-  }else if(clock-footTime>.23){sound('step');footTime=clock}
+  }else if(clock-footTime>.23){sound('step',hero.y);footTime=clock}
  if(d<=stride||reduced.matches){if(hero.boost>0&&!reduced.matches)hero.drift=hero.dir*5;hero.x=target.x;hero.y=target.y;hero.walk=false;target=null;const cb=onArrival;onArrival=null;if(cb)cb()}else{hero.x+=dx/d*stride;hero.y+=dy/d*stride}}
  music.position(hero.x);
+ if(s.room==='hall'&&clock>nextLocal&&!$('modal').open&&bubble.hidden){
+  const nearby=objects().filter(o=>guestIds.has(o.id)&&o.id!=='vespera'&&Math.abs(o.x-hero.x)<110);
+  const local=nearby[Math.floor(Math.random()*nearby.length)];
+  if(local)music.neighbour(local.id,local.x);
+  nextLocal=clock+5+Math.random()*4
+ }
  walkPier(dt);
  WorldArt.draw(s.room,objects(),hero,reduced.matches?0:clock,s,target,
   clock-catClicked<1.6||(!bubble.hidden&&$('who').textContent===wizardName),departure);

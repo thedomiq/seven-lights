@@ -118,6 +118,66 @@ function hearthRoom(g,t){
  g.restore()
 }
 
+// Break the reflections at the bollards and under the mooring rope.
+function harbour(g,t){
+ const paths=[[133,94,10,26],[158,91,7,12],[245,89,6,16],[282,94,7,17]];
+ g.save();
+ for(const [x,y,w,h] of paths){
+  for(let i=0;i<h;i+=2){
+   const f=Math.sin(i*2.7+t*2+x);
+   g.globalAlpha=.25+.18*f;
+   g.fillStyle=x===282?'#85fffa':'#ffb34e';
+   g.fillRect(x+Math.round(w*.43*Math.sin(t*1.6+i*3))-2,y+i,2+Math.round(2+2*f),1)
+  }
+ }
+ for(let i=0;i<3;i++){
+  const age=(t+i*3.1)%10;
+  if(age>1.3)continue;
+  const x=[271,179,229][i],y=[108,95,111][i];
+  g.globalAlpha=.85*(1-age/1.3);
+  g.fillStyle='#98faf5';
+  for(let j=0;j<20;j++){
+   const a=j*Math.PI/10;
+   g.fillRect(x+Math.round(9*age*Math.cos(a)),y+Math.round(2*age*Math.sin(a)),1,1)
+  }
+  if(age<.65){
+   const leap=Math.sin(age*Math.PI/.65);
+   g.fillStyle='#268799';g.fillRect(x-5+Math.round(age*12),y-Math.round(8*leap),4,2);
+   g.fillStyle='#cef7de';g.fillRect(x-4+Math.round(age*12),y-Math.round(8*leap),2,1)
+  }
+ }
+ // A pennant tied to the outer end of the yardarm.
+ for(let i=0;i<14;i++){
+  const h=7-Math.floor(i/2),y=20+Math.round(i*.16+Math.sin(i*.48-t*4)*i*.12);
+  g.globalAlpha=1;g.fillStyle=i%6===0?'#f8bc49':Math.sin(i*.48-t*4)>0?'#cb4746':'#88253b';
+  g.fillRect(316-i,y,1,h)
+ }
+ g.restore()
+}
+function study(g,t){
+ g.save();
+ const turn=t%9;
+ if(turn<1.6){
+  const a=turn/1.6*Math.PI;
+  for(let i=0;i<12;i++){
+   const x=123+Math.round(i*Math.cos(a)),y=95-Math.round(i*Math.sin(a)*.75);
+   g.fillStyle=i===11?'#c38146':i%3===0?'#e1ac68':'#ffdc97';
+   g.fillRect(x,y,1,8)
+  }
+ }
+ for(const [x,y,r] of [[92,90,8],[294,83,6]]){
+  const a=t*.65+x;
+  g.fillStyle='#ffcb62';
+  for(let k=-r;k<=r;k++)g.fillRect(x+Math.round(k*Math.cos(a)),y+Math.round(k*Math.sin(a)),1,1);
+  g.fillStyle='#fff7bd';g.fillRect(x+Math.round(r*Math.cos(a)),y+Math.round(r*Math.sin(a)),2,2)
+ }
+ for(let i=0;i<37;i++){
+  const x=225+Math.sin(i*12+t*.65)*32,y=167-(t*5+17*i)%65;
+  g.fillStyle='rgba(151,244,255,'+(.34+.31*Math.sin(t*2+i))+')';
+  g.fillRect(Math.floor(x),Math.floor(y),1,1)
+ }
+ g.restore()
+}
 function atmosphere(g,room,t){
   function light(x,y,r,color,strength){
     const glow=g.createRadialGradient(x,y,0,x,y,r);
@@ -151,6 +211,7 @@ function atmosphere(g,room,t){
     }
   }
   if(room==='dock'){
+    harbour(g,t);
     light(262,18,30,'#5cf5ff',.14+.04*Math.sin(t));
     for(let i=0;i<38;i++){
       const y=95+i%26;
@@ -162,6 +223,7 @@ function atmosphere(g,room,t){
     g.globalAlpha=1;
     for(let i=0;i<22;i++)star(117+i*6,4+(i*29)%26,.46+.45*Math.sin(i*41+t*2));
   }else if(room==='loft'){
+    study(g,t);
     g.clip(loftPanes);
     for(let i=0;i<65;i++){
       const angle=i*2.4,r=Math.sqrt(i)*6;
@@ -195,7 +257,7 @@ function flyGift(token,origin,slot){
   ],{duration:570,easing:'ease-in-out'});
   flight.onfinish=()=>{
     token.remove();
-    slot.animate([{boxShadow:'0 0 24px #ffcd67',scale:'1.22'},{scale:'1'}],350)
+    slot.animate([{boxShadow:'0 0 24px #ffcd67',scale:String(Math.min(1.16,1+2*Math.max(0,Math.min(end.left,innerWidth-end.right)-10)/Math.max(1,end.width)))},{scale:'1'}],350)
   }
 }
 

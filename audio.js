@@ -92,7 +92,8 @@ const music=(()=>{
     src.playbackRate.value=rate;
     if(ctx.createStereoPanner){
       const p=ctx.createStereoPanner();
-      p.pan.value=pan;src.connect(p);p.connect(amp)
+      p.pan.value=pan;src.connect(p);p.connect(amp);
+      if(repeat&&key==='fire')firePan=p.pan
     }else src.connect(amp);
     if(repeat){
       src.loop=true;src.loopStart=offset;src.loopEnd=offset+length;
@@ -149,9 +150,11 @@ const music=(()=>{
     }
     return {turn,meteor,close}
   }
+  let firePan;
   function position(x){
     if(x===listenerX)return;
     listenerX=x;
+    if(firePan)firePan.setTargetAtTime(Math.tanh((44-x)/95)*.85,ctx.currentTime,.12);
     if(fire)fire.gain.setTargetAtTime(.09+.46*Math.exp(-Math.abs(x-36)/86),ctx.currentTime,.19)
   }
   function setupEffects(data){
@@ -202,7 +205,25 @@ const music=(()=>{
     else gust(bus,0);
     event++
   }
-  function foot(delay=0){
+  // Location and distance shape each foley cue. The hall bus ducks during speech.
+  function neighbour(id,x){
+    if(!ctx||!enabled||!bank||document.hidden||feasting||room!=='hall'||line)return;
+    const distance=Math.abs(listenerX-x);
+    const level=.24*Math.exp(-distance/84),pan=Math.tanh((x-listenerX)/92)*.82;
+    if(level<.024)return;
+    const cue={smith:'latch',cat:'page',raccoon:'cloth',kobold:'clink',bard:'rune'}[id];
+    if(id==='bard'){
+      const dest=ctx.createStereoPanner?ctx.createStereoPanner():gain(buses.hall,1);
+      if(dest.pan){dest.pan.value=pan;dest.connect(buses.hall)}
+      for(const [j,n] of [57,64,69].entries())tone(pitch(n),1.4,level*.26,j*.16,pitch(n),dest,.004,'triangle');
+      setTimeout(()=>dest.disconnect(),2100)
+    }else play(cue,level,pan,id==='smith'?1.25:.9,0,buses.hall)
+  }
+  function foot(delay=0,y=0){
+    if(room==='hall'&&y>=148&&listenerX>104-(y-148)*.44&&listenerX<179+(y-148)*.44){
+      play('cloth',.14,listenerX/320-.625,1.44,delay);
+      play('step',.06,0,.76,delay);return
+    }
     const speed=room==='dock' ? .79 : room==='loft' ? 1.11 : .96;
     play('step',room==='loft' ? .19 : .27,listenerX/320-.625,speed*(.92+Math.random()*.16),delay);
     if(room==='loft')play('cloth',.08,0,1.35,delay);
@@ -215,7 +236,8 @@ const music=(()=>{
     play(key,.41,0,[1,1,.75,.73,1.21,.84,1.19][i]);
     if(i===6)play('page',.24,.15,.86,.19);
     if(i===1)play('clink',.31,0,1.2,.25);
-    [0,4,7,12].forEach((n,j)=>bell(pitch(65+i+n),.047,.18+j*.095))
+    const motifs=[[0,7,4,12],[0,3,7,10,15],[0,5,9,7],[12,7,11,14],[0,2,7,4,12],[0,7,10,15,19],[0,4,7,6,7,12]];
+    motifs[i].forEach((n,j)=>bell(pitch(62+i+n),.047,.12+j*.11))
   }
   let birthdayBus,birthdayTrack,birthdayStart;
   function endBirthday(finished=false){
@@ -375,7 +397,7 @@ const music=(()=>{
     if(bank)switch(id){
       case 'squeak':
         play('cloth',.22,-.36,1.1);play('squeak',.34,-.36,.79+Math.random()*.22,.035);return;
-      case 'step':return foot();
+      case 'step':return foot(0,i);
       case 'up':foot();foot(.18);foot(.37);return;
       case 'out':case 'back':play('latch',.36);play('door',.32,0,.92,.16);return;
       case 'page':case 'chart':case 'journal':play('page',.48,0,.85+Math.random()*.33);return;
@@ -504,5 +526,5 @@ const music=(()=>{
     if(ctx&&room==='hall'&&!birthdayBus)
       buses.hall.gain.setTargetAtTime(talking?.32:1,ctx.currentTime,talking?.06:.28)
   }
-  return {speakLine,stopLine,observatory,duckHall,enter,position,track,gift,effect,memory,fadeMemory,birthday,birthdayTime,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
+  return {neighbour,speakLine,stopLine,observatory,duckHall,enter,position,track,gift,effect,memory,fadeMemory,birthday,birthdayTime,endBirthday,audible:()=>enabled&&!document.hidden,reward:()=>effect('reward')}
 })();
